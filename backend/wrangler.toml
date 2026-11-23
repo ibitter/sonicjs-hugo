@@ -1,0 +1,45 @@
+name = "sonicjs-blog"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Cloudflare Workers settings
+workers_dev = true
+
+# Hugo 前端静态资源：与后台同域，按路径分区
+[assets]
+directory = "../public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+# 这些路径必须先交给 Worker（后台、API、认证），其余走静态资源
+run_worker_first = ["/admin", "/admin/*", "/api/*", "/auth/*"]
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "sonicjs-blog-db"
+database_id = "1082b93a-69eb-44f8-bfdf-10e38ac9d8df" # Run: wrangler d1 create sonicjs-blog-db
+migrations_dir = "./node_modules/@sonicjs-cms/core/migrations"
+
+# R2 Bucket for media storage
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "sonicjs-blog-media"
+
+# KV namespace for the cache plugin + cross-isolate bootstrap fast-path.
+# Recommended for good TTFB: without it every cold isolate re-runs the full D1
+# bootstrap. With it, only the first isolate per deploy pays that cost and the
+# rest skip it via a KV read.
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "bac94bfdde224c8598cfc9ef71e22d47" # Run: wrangler kv namespace create CACHE_KV
+
+# Environment variables
+[vars]
+ENVIRONMENT = "production"
+CORS_ORIGINS = "http://127.0.0.1:8787,http://127.0.0.1:4321"
+
+# Observability
+[observability]
+enabled = true

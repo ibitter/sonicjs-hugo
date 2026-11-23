@@ -1,4 +1,4 @@
-baseURL = 'https://sonicjs-blog-site.ibit.workers.dev/'
+baseURL = 'https://sonicjs-blog.ibit.workers.dev/'
 locale = 'zh-cn'
 defaultContentLanguage = 'zh'
 title = '云端笔记'

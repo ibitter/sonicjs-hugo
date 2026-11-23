@@ -1,7 +1,0 @@
-name = "sonicjs-blog-site"
-compatibility_date = "2024-09-23"
-
-# 静态站点：构建产物 public/ 直接由 Workers 托管
-[assets]
-directory = "./public"
-not_found_handling = "404-page"
