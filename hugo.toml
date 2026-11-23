@@ -32,7 +32,7 @@ enableRobotsTXT = true
     ordered = false
 
 [params]
-  subtitle = 'SonicJS'
+  subtitle = '云端笔记'
   description = '由 SonicJS 驱动、Hugo 静态生成的博客'
   primaryColor = '#DF9193'
   favicon = '/hero/avatar.png'
@@ -47,13 +47,13 @@ enableRobotsTXT = true
     enable = false
 
   [params.author]
-    name = 'SonicJS'
+    name = 'ibitter'
     avatar = '/hero/avatar.png'
     statusEmoji = '🌸'
     statusMessage = '用 SonicJS 写博客'
 
   [params.hero]
-    title = 'SonicJS'
+    title = '云端笔记'
     motto = ['内容由 SonicJS 管理，站点由 Hugo 生成', '写下去，就有光']
     randomUrls = false
     enableHitokoto = false
