@@ -1,0 +1,15 @@
+﻿{
+  "name": "sonicjs-hugo-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hugo + aiovtue front end for a SonicJS blog",
+  "scripts": {
+    "sync": "node scripts/sync-content.mjs",
+    "dev": "npm run sync && bin\\hugo.exe server --buildDrafts --navigateToChanged --port 1313",
+    "build": "npm run sync && bin\\hugo.exe --minify",
+    "preview": "bin\\hugo.exe server --port 1313"
+  },
+  "devDependencies": {}
+}
+

@@ -1,0 +1,190 @@
+baseURL = 'https://sonicjs-blog-site.ibit.workers.dev/'
+locale = 'zh-cn'
+defaultContentLanguage = 'zh'
+title = 'SonicJS 博客'
+theme = 'aiovtue'
+hasCJKLanguage = true
+enableRobotsTXT = true
+
+[pagination]
+  pagerSize = 10
+
+[taxonomies]
+  category = 'categories'
+  tag = 'tags'
+
+[outputs]
+  home = ['HTML', 'RSS']
+  section = ['HTML', 'RSS']
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+  [markup.highlight]
+    style = 'github'
+    noClasses = false
+    lineNos = false
+    tabWidth = 4
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 4
+    ordered = false
+
+[params]
+  subtitle = 'SonicJS'
+  description = '由 SonicJS 驱动、Hugo 静态生成的博客'
+  primaryColor = '#DF9193'
+  favicon = '/hero/avatar.png'
+  defaultCover = '/img/default-cover.png'
+  math = false
+  postIndent = true
+
+  [params.post]
+    fontSize = '1.05rem'
+
+  [params.loader]
+    enable = false
+
+  [params.author]
+    name = 'SonicJS'
+    avatar = '/hero/avatar.png'
+    statusEmoji = '🌸'
+    statusMessage = '用 SonicJS 写博客'
+
+  [params.hero]
+    title = 'SonicJS'
+    motto = ['内容由 SonicJS 管理，站点由 Hugo 生成', '写下去，就有光']
+    randomUrls = false
+    enableHitokoto = false
+    typewriter = true
+    typewriterSpeed = 80
+    style = 'dot'
+    fixedImg = true
+    urls = ['/hero/tt3.png', '/hero/hero-1.jpg']
+
+  [params.footer]
+    since = 2026
+    icp = ''
+
+  [params.home]
+    layout = 'list'
+    desktopListColumns = 'single'
+    desktopListItemStyle = 'cards'
+    mobileCardsLayout = 'list'
+    mobileCardsBatchSize = 10
+    archiveHeatmapColumns = 13
+    archiveHeatmapRows = 4
+    randomSidebarCount = 7
+    featuredCount = 4
+    featuredPoolCount = 12
+    mobileNoticeTicker = true
+    featuredDesktop = true
+    featuredMobile = true
+
+  [params.notice]
+    title = '公告'
+    rotateInterval = 5000
+    [[params.notice.sections]]
+      label = '--- 关于本站 ---'
+      lines = ['文章由 SonicJS 后台发布', '前端使用 Hugo + aiovtue 主题']
+
+  [[params.social]]
+    name = 'RSS'
+    link = '/index.xml'
+    icon = 'ri:rss-line'
+    color = 'orange'
+
+  [params.charts]
+    archivesStartMonth = '2026-01'
+    tagsChartLength = 10
+
+  [params.sponsor]
+    enable = false
+
+  [params.license]
+    enable = false
+
+  [params.signature]
+    postCopyrightEnable = false
+    footerEnable = false
+
+  [params.postFooter]
+    navigationMerge = true
+
+  [params.comment]
+    provider = 'twikoo'
+
+  [params.twikoo]
+    envId = ''
+    visitorEnable = false
+
+  [params.navbar]
+    titleParts = ['SonicJS', ' 博客']
+    subTitle = '雨是神的烟花'
+    offset = 0
+
+    [params.navbar.mobileCollapse]
+      enable = true
+      includeHome = false
+      scrollThreshold = 5
+      scrollDelta = 10
+      revealMode = 'scrollUp'
+
+    [params.navbar.desktopCollapse]
+      enable = true
+      includeHome = false
+      scrollThreshold = 5
+      scrollDelta = 5
+      revealMode = 'scrollUp'
+
+    [params.navbar.scrollWithPage]
+      enable = false
+      includeHome = false
+
+  [params.search]
+    enable = true
+    threshold = 0.35
+
+  [[params.menu.main]]
+    name = '首页'
+    url = '/'
+    icon = 'ant-design:home-filled'
+    weight = 1
+  [[params.menu.main]]
+    name = '文章'
+    url = '/posts/'
+    icon = 'ant-design:read-filled'
+    navGroup = 'posts'
+    weight = 2
+    [[params.menu.main.items]]
+      name = '归档'
+      url = '/archives/'
+      icon = 'ant-design:container-filled'
+    [[params.menu.main.items]]
+      name = '标签'
+      url = '/tags/'
+      icon = 'ant-design:tags-filled'
+  [[params.menu.main]]
+    name = '分类'
+    url = '/categories/'
+    icon = 'ant-design:appstore-filled'
+    weight = 3
+
+  [params.music]
+    enable = false
+
+  [params.live2d]
+    enable = false
+
+  [params.mouse]
+    enable = false
+
+  [params.effects]
+    enable = false
+    type = 'firefly'
+    mobile = false
+    script = '/vendor/yzhanweather/yzhanweather.min.js'
+
+  [params.pjax]
+    enable = false
