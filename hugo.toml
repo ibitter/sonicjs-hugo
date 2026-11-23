@@ -1,7 +1,7 @@
 baseURL = 'https://sonicjs-blog-site.ibit.workers.dev/'
 locale = 'zh-cn'
 defaultContentLanguage = 'zh'
-title = 'SonicJS 博客'
+title = '云端笔记'
 theme = 'aiovtue'
 hasCJKLanguage = true
 enableRobotsTXT = true
@@ -120,7 +120,7 @@ enableRobotsTXT = true
     visitorEnable = false
 
   [params.navbar]
-    titleParts = ['SonicJS', ' 博客']
+    titleParts = ['云端', ' 笔记']
     subTitle = '雨是神的烟花'
     offset = 0
 
