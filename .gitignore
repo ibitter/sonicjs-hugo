@@ -5,3 +5,5 @@ resources/
 bin/
 .wrangler/
 .dev.vars
+d1-backup*.json
+d1-backup*.enc
