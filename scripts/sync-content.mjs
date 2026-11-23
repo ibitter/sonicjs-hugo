@@ -62,7 +62,12 @@ async function main() {
     process.exit(1)
   }
 
-  const items = Array.isArray(payload?.data) ? payload.data : []
+  if (!Array.isArray(payload?.data)) {
+    console.error('SonicJS API 返回结构异常：缺少 data 数组，已中止同步（未删除任何文件）。')
+    process.exit(1)
+  }
+
+  const items = payload.data
   await mkdir(CONTENT_DIR, { recursive: true })
 
   const written = new Set()
@@ -88,6 +93,17 @@ async function main() {
     const fileName = `${slug.replace(/[^a-zA-Z0-9._-]/g, '-')}.md`
     await writeFile(path.join(CONTENT_DIR, fileName), frontMatter.join('\n') + body + '\n', 'utf8')
     written.add(fileName)
+  }
+
+  // 保护：API 正常返回但没有任何文章时，避免误删本地全部文章。
+  if (items.length === 0 && process.env.ALLOW_EMPTY_SYNC !== '1') {
+    const existing = await readdir(CONTENT_DIR).catch(() => [])
+    const published = existing.filter((file) => file.endsWith('.md') && file !== '_index.md')
+    if (published.length > 0) {
+      console.error(`API 返回 0 篇文章，但本地已有 ${published.length} 篇，已中止以避免清空站点。`)
+      console.error('确认要清空时，请设置 ALLOW_EMPTY_SYNC=1 后重试。')
+      process.exit(1)
+    }
   }
 
   // 删除已不在 API 结果中的旧文章，保证本地与后台一致。
