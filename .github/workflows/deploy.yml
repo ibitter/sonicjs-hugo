@@ -39,7 +39,7 @@ jobs:
 
       - name: Sync posts from SonicJS
         env:
-          SONICJS_API_URL: https://sonicjs-blog.ibit.workers.dev/api/blog-posts
+          SONICJS_API_URL: https://blog.ibit.qzz.io/api/blog-posts
         run: node scripts/sync-content.mjs
 
       - name: Build site

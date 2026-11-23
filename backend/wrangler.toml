@@ -6,6 +6,11 @@ compatibility_flags = ["nodejs_compat"]
 # Cloudflare Workers settings
 workers_dev = true
 
+# 正式域名（部署时自动创建 DNS 记录与证书）
+routes = [
+  { pattern = "blog.ibit.qzz.io", custom_domain = true }
+]
+
 # Hugo 前端静态资源：与后台同域，按路径分区
 [assets]
 directory = "../public"
@@ -38,7 +43,7 @@ id = "bac94bfdde224c8598cfc9ef71e22d47" # Run: wrangler kv namespace create CACH
 # Environment variables
 [vars]
 ENVIRONMENT = "production"
-CORS_ORIGINS = "http://127.0.0.1:8787,http://127.0.0.1:4321"
+CORS_ORIGINS = "https://blog.ibit.qzz.io,http://127.0.0.1:8787,http://127.0.0.1:4321"
 
 # Observability
 [observability]
