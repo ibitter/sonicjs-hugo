@@ -170,6 +170,11 @@ enableRobotsTXT = true
     url = '/categories/'
     icon = 'ant-design:appstore-filled'
     weight = 3
+  [[params.menu.main]]
+    name = '关于'
+    url = '/about/'
+    icon = 'ant-design:info-circle-filled'
+    weight = 4
 
   [params.music]
     enable = false
