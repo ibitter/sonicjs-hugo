@@ -116,8 +116,8 @@ enableRobotsTXT = true
     provider = 'twikoo'
 
   [params.twikoo]
-    envId = ''
-    visitorEnable = false
+    envId = 'https://twikoo-comments.ibit.workers.dev'
+    visitorEnable = true
 
   [params.navbar]
     titleParts = ['云端', ' 笔记']
