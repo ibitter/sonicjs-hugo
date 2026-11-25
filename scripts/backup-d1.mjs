@@ -1,5 +1,5 @@
 /**
- * D1 数据库备份：逐表导出为 JSON。
+ * D1 数据库备份：逐表导出为 JSON（博客库 + 评论库）。
  *
  * 为什么不直接用 `wrangler d1 export`：
  * SonicJS 的 documents_fts 是 FTS5 虚拟表，官方 export 命令遇到虚拟表会直接报错
@@ -15,15 +15,20 @@
 import { execSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 
-const CONFIG = 'backend/wrangler.toml'
+// 每个库需要能解析 DB 绑定的 wrangler 配置；exclude 用于跳过无法导出的虚拟表。
+const TARGETS = [
+  { config: 'backend/wrangler.toml', database: 'sonicjs-blog-db', exclude: /^documents_fts/ },
+  { config: 'twikoo/d1.toml', database: 'twikoo-comments', exclude: null },
+]
+
 const OUTPUT = 'd1-backup.json'
 
-/** 执行一条 SQL 并返回结果行。 */
-function query(sql) {
+/** 在指定配置下执行一条 SQL 并返回结果行。 */
+function query(config, sql) {
   // Windows 下 spawn 不能直接执行 npx.cmd，统一走 shell；SQL 压成单行避免换行问题。
   const oneLine = sql.replace(/\s+/g, ' ').trim().replace(/"/g, '\\"')
   const raw = execSync(
-    `npx wrangler d1 execute DB --remote --config ${CONFIG} --json --command "${oneLine}"`,
+    `npx wrangler d1 execute DB --remote --config ${config} --json --command "${oneLine}"`,
     {
       encoding: 'utf8',
       maxBuffer: 128 * 1024 * 1024,
@@ -45,32 +50,43 @@ function query(sql) {
   throw new Error(`无法解析 wrangler 输出：${raw.slice(0, 200)}`)
 }
 
-const tables = query(
-  `SELECT name FROM sqlite_master
-   WHERE type = 'table'
-     AND name NOT LIKE 'sqlite_%'
-     AND name NOT LIKE '_cf_%'
-     AND name NOT LIKE 'documents_fts%'
-   ORDER BY name`,
-).map((row) => row.name)
-
-if (tables.length === 0) {
-  throw new Error('没有取到任何表，请检查数据库连接')
-}
-
 const dump = {
   exportedAt: new Date().toISOString(),
-  database: 'sonicjs-blog-db',
-  tables: {},
+  databases: {},
 }
 
+let totalTables = 0
 let totalRows = 0
-for (const name of tables) {
-  const rows = query(`SELECT * FROM "${name.replace(/"/g, '""')}"`)
-  dump.tables[name] = rows
-  totalRows += rows.length
-  console.log(`${name}: ${rows.length} 行`)
+
+for (const target of TARGETS) {
+  console.log(`\n== ${target.database} ==`)
+
+  const tables = query(
+    target.config,
+    `SELECT name FROM sqlite_master
+     WHERE type = 'table'
+       AND name NOT LIKE 'sqlite_%'
+       AND name NOT LIKE '_cf_%'
+     ORDER BY name`,
+  )
+    .map((row) => row.name)
+    .filter((name) => !target.exclude?.test(name))
+
+  if (tables.length === 0) {
+    throw new Error(`${target.database} 没有取到任何表，请检查数据库连接`)
+  }
+
+  const tablesData = {}
+  for (const name of tables) {
+    const rows = query(target.config, `SELECT * FROM "${name.replace(/"/g, '""')}"`)
+    tablesData[name] = rows
+    totalRows += rows.length
+    console.log(`${name}: ${rows.length} 行`)
+  }
+
+  dump.databases[target.database] = { tables: tablesData }
+  totalTables += tables.length
 }
 
 writeFileSync(OUTPUT, JSON.stringify(dump))
-console.log(`已导出 ${tables.length} 张表、${totalRows} 行 → ${OUTPUT}`)
+console.log(`\n已导出 ${TARGETS.length} 个库、${totalTables} 张表、${totalRows} 行 → ${OUTPUT}`)

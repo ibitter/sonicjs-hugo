@@ -1,0 +1,9 @@
+# 仅用于备份脚本读取 twikoo-comments 的 D1 绑定。
+# 评论后端的完整部署配置在 twikoo-src（未纳入本仓库），这里只保留数据库信息。
+name = "twikoo-comments"
+compatibility_date = "2024-09-23"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "twikoo-comments"
+database_id = "1eb39aeb-772f-445a-a43a-7fed300a367e"
