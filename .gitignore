@@ -7,3 +7,7 @@ bin/
 .dev.vars
 d1-backup*.json
 d1-backup*.enc
+
+# 文章由 scripts/sync-content.mjs 从 SonicJS API 生成，不入库
+content/posts/*
+!content/posts/_index.md
