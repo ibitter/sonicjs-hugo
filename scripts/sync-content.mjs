@@ -47,6 +47,15 @@ function toIsoDate(item) {
   return new Date().toISOString()
 }
 
+/** 分类为单选字符串；标签为字符串数组，兼容逗号分隔的输入。 */
+function toTags(value) {
+  if (Array.isArray(value)) return value.map((tag) => String(tag).trim()).filter(Boolean)
+  if (typeof value === 'string') {
+    return value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean)
+  }
+  return []
+}
+
 async function main() {
   let payload
   try {
@@ -78,6 +87,8 @@ async function main() {
     const title = String(data.title ?? item.title ?? slug)
     const author = typeof data.author === 'string' ? data.author : ''
     const summary = typeof data.excerpt === 'string' ? data.excerpt : ''
+    const category = typeof data.category === 'string' ? data.category.trim() : ''
+    const tags = toTags(data.tags)
     const body = toMarkdownBody(data.content)
 
     const frontMatter = [
@@ -88,6 +99,8 @@ async function main() {
     ]
     if (author) frontMatter.push(`author: ${JSON.stringify(author)}`)
     if (summary) frontMatter.push(`summary: ${JSON.stringify(summary)}`)
+    if (category) frontMatter.push(`categories: ${JSON.stringify([category])}`)
+    if (tags.length) frontMatter.push(`tags: ${JSON.stringify(tags)}`)
     frontMatter.push('draft: false', '---', '')
 
     const fileName = `${slug.replace(/[^a-zA-Z0-9._-]/g, '-')}.md`

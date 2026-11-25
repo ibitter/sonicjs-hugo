@@ -38,6 +38,17 @@ export default {
         title: 'Author',
         required: true,
       },
+      category: {
+        type: 'select',
+        title: '分类',
+        enum: ['技术', '生活', '随笔', '读书', '折腾'],
+        enumLabels: ['技术', '生活', '随笔', '读书', '折腾'],
+      },
+      tags: {
+        type: 'array',
+        title: '标签',
+        items: { type: 'string', title: '标签' },
+      },
       publishedAt: {
         type: 'datetime',
         title: 'Published Date',
