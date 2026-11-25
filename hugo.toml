@@ -116,7 +116,7 @@ enableRobotsTXT = true
     provider = 'twikoo'
 
   [params.twikoo]
-    envId = 'https://twikoo-comments.ibit.workers.dev'
+    envId = 'https://twikoo.ibit.qzz.io'
     visitorEnable = true
 
   [params.navbar]
