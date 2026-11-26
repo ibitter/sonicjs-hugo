@@ -19,7 +19,7 @@ jobs:
       - name: Install wrangler
         run: npm install -g wrangler@4.166.0
 
-      # 官方 d1 export 不支持 FTS5 虚拟表，改用逐表导出 JSON（博客库 + 评论库）
+      # 官方 d1 export 不支持 FTS5 虚拟表，改用逐表导出 JSON（博客库）
       - name: Export D1 to JSON
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
