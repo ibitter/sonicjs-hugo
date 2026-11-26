@@ -17,8 +17,8 @@ directory = "../public"
 binding = "ASSETS"
 not_found_handling = "404-page"
 
-# 这些路径必须先交给 Worker（后台、API、认证），其余走静态资源
-run_worker_first = ["/admin", "/admin/*", "/api/*", "/auth/*"]
+# 这些路径必须先交给 Worker（后台、API、认证、媒体文件），其余走静态资源
+run_worker_first = ["/admin", "/admin/*", "/api/*", "/auth/*", "/files/*"]
 
 # D1 Database
 [[d1_databases]]
