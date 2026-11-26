@@ -1,0 +1,7 @@
+# 仅用于备份脚本解析 twikoo-comments 的 D1 绑定，不参与部署。
+name = "twikoo-backup"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "twikoo-comments"
+database_id = "1eb39aeb-772f-445a-a43a-7fed300a367e"

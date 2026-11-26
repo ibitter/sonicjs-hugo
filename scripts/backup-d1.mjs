@@ -1,12 +1,14 @@
 /**
- * D1 数据库备份：逐表导出为 JSON（博客库）。
+ * D1 数据库备份：逐表导出为 JSON（博客库 + Twikoo 评论库）。
  *
  * 为什么不直接用 `wrangler d1 export`：
  * SonicJS 的 documents_fts 是 FTS5 虚拟表，官方 export 命令遇到虚拟表会直接报错
  * （cannot export databases with virtual tables）。这里跳过 FTS 及其影子表，
  * 只导出业务数据，恢复时由迁移脚本重建表结构。
  *
- * 评论已迁移到 Netlify，原 twikoo D1 库不再参与备份。
+ * 两个库：
+ *   - sonicjs-blog-db：博客后台数据（backend/wrangler.toml）
+ *   - twikoo-comments：评论数据（twikoo/d1.toml）
  *
  * 用法（仓库根目录）：
  *   node scripts/backup-d1.mjs
@@ -20,6 +22,7 @@ import { writeFileSync } from 'node:fs'
 // 每个库需要能解析 DB 绑定的 wrangler 配置；exclude 用于跳过无法导出的虚拟表。
 const TARGETS = [
   { config: 'backend/wrangler.toml', database: 'sonicjs-blog-db', exclude: /^documents_fts/ },
+  { config: 'twikoo/d1.toml', database: 'twikoo-comments', exclude: null },
 ]
 
 const OUTPUT = 'd1-backup.json'
