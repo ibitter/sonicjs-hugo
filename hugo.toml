@@ -116,7 +116,7 @@ enableRobotsTXT = true
     provider = 'twikoo'
 
   [params.twikoo]
-    envId = 'https://twikoo.ibit.qzz.io'
+    envId = 'https://twikoo-netlify-gl06.netlify.app/.netlify/functions/twikoo'
     visitorEnable = true
 
   [params.navbar]
