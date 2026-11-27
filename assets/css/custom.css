@@ -403,12 +403,12 @@
 .pj-detail__body > :first-child {
   margin-top: 0;
 }
-.pj-detail .sakura-page-comment {
-  margin-top: 40px;
-}
 .pj-detail__foot {
   margin-top: 40px;
   text-align: center;
+}
+.pj-detail .sakura-page-comment {
+  margin-top: 32px;
 }
 @media (max-width: 640px) {
   .pj-detail {

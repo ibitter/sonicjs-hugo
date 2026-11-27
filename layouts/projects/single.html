@@ -33,13 +33,13 @@
     <p class="pj-empty">这个项目还没有填写详情。</p>
     {{- end }}
 
-    {{- if ne .Params.comment false }}
-    {{- partial "comment-section.html" . -}}
-    {{- end }}
-
     <nav class="pj-detail__foot">
       <a class="pj-btn" href="/projects/">返回项目列表</a>
     </nav>
+
+    {{- if ne .Params.comment false }}
+    {{- partial "comment-section.html" . -}}
+    {{- end }}
   </div>
 </article>
 {{ end }}
