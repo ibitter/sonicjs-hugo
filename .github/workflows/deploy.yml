@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [content-published]
+  # 推送代码到 main 即重建部署：线上静态资源必须由本流水线生成，
+  # 避免本地 wrangler deploy 用陈旧的 public/ 覆盖站点。
+  push:
+    branches: [main]
 
 concurrency:
   group: deploy
