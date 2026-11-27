@@ -14,12 +14,12 @@
  * 后端路由追加：见 index.ts 中的 adminApiRoutes.get('/users', ...)。
  */
 
-const SCRIPT_MARKER = 'sonic-author-select-v2'
+const SCRIPT_MARKER = 'sonic-author-select-v3'
 
 const AUTHOR_SELECT_SCRIPT = `<script>
 (function () {
-  if (window.__sonicAuthorSelectV2) return;
-  window.__sonicAuthorSelectV2 = true;
+  if (window.__sonicAuthorSelectV3) return;
+  window.__sonicAuthorSelectV3 = true;
 
   var cachedUsers = null;
 
@@ -67,6 +67,8 @@ const AUTHOR_SELECT_SCRIPT = `<script>
       container.dataset.sonicAuthorSelect = '1';
 
       fetchUsers().then(function (users) {
+        // 用户列表已就绪，去掉 “-- 加载用户中 --” 占位，避免它一直留在下拉里。
+        select.innerHTML = '';
         var optEmpty = document.createElement('option');
         optEmpty.value = '';
         optEmpty.textContent = '-- 请选择作者 --';
