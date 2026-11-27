@@ -178,12 +178,42 @@ const EASYMDE_MEDIA_SCRIPT = `<script>
     }
   }
 
+  // 锁定 EasyMDE 的内容区高度：核心用 minHeight 初始化，内容多时编辑器会持续
+  // 自撑高导致整个页面滚动。这里给外层容器和 CodeMirror wrapper 一个确定高度，
+  // CodeMirror 5 会自动把内部的 .CodeMirror-scroll 变成带滚动条的容器。
+  function lockEasyMDEHeight() {
+    var list = document.querySelectorAll('.richtext-container[data-editor-provider="easymde"]');
+    for (var i = 0; i < list.length; i++) {
+      var root = list[i];
+      if (root.dataset.sonicHeightLocked === '1') continue;
+      var height = parseInt(root.dataset.height || '400', 10);
+      var cmEl = root.querySelector('.EasyMDEContainer .CodeMirror');
+      if (!cmEl) continue;
+      // root 自身锁死高度 + 溢出裁剪，防止外层被 CodeMirror 的自动增高撑开。
+      root.style.height = height + 'px';
+      root.style.overflow = 'hidden';
+      // EasyMDEContainer 撑满 root，让 toolbar + CodeMirror 正确垂直分配。
+      var emc = root.querySelector('.EasyMDEContainer');
+      if (emc) emc.style.height = '100%';
+      // CodeMirror wrapper 固定高度，触发内部 scroll 区自动转成滚动容器。
+      cmEl.style.height = height + 'px';
+      var cm = cmEl.CodeMirror;
+      if (cm && typeof cm.refresh === 'function') {
+        // DOM 改动后刷新一次，让 CodeMirror 重算选区与滚动条位置。
+        setTimeout(function () { cm.refresh(); }, 0);
+      }
+      root.dataset.sonicHeightLocked = '1';
+    }
+  }
+
   function start() {
     markInternalTextareas();
+    lockEasyMDEHeight();
     relabelImageButtons();
     var tries = 0;
     var timer = setInterval(function () {
       markInternalTextareas();
+      lockEasyMDEHeight();
       relabelImageButtons();
       tries++;
       if (tries >= 20) clearInterval(timer);
@@ -205,6 +235,7 @@ const EASYMDE_MEDIA_SCRIPT = `<script>
     observerTimer = setTimeout(function () {
       observerTimer = null;
       markInternalTextareas();
+      lockEasyMDEHeight();
       relabelImageButtons();
     }, 150);
   }).observe(document.body, { childList: true, subtree: true });
