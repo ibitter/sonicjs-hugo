@@ -8,6 +8,9 @@ bin/
 d1-backup*.json
 d1-backup*.enc
 
+# Hugo 构建时自动生成
+assets/jsconfig.json
+
 # 文章由 scripts/sync-content.mjs 从 SonicJS API 生成，不入库
 content/posts/*
 !content/posts/_index.md
