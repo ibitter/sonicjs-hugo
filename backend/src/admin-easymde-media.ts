@@ -27,7 +27,8 @@ const EASYMDE_MEDIA_SCRIPT = `<script>
     if (!cm) return;
     var sel = cm.somethingSelected() ? cm.getSelection() : '';
     var altText = alt || sel || 'image';
-    cm.replaceSelection('![' + altText + '](' + url + ') ');
+    // 显式传 'end'：插入后光标折叠到插入文本末尾，避免再次插入时替换掉刚插入的图片。
+    cm.replaceSelection('![' + altText + '](' + url + ') ', 'end');
     cm.focus();
   }
 
@@ -91,14 +92,14 @@ const EASYMDE_MEDIA_SCRIPT = `<script>
   function getEditorForButton(btn) {
     var container = btn.closest('.EasyMDEContainer');
     if (!container) return null;
-    // 优先用核心包存的实例（textarea.easyMDEInstance）。取不到时直接从
-    // .CodeMirror DOM 节点拿 CodeMirror 实例——CodeMirror 5 会把实例挂在
-    // wrapper.CodeMirror 上，编辑器渲染完成后必然存在，不受 textarea 属性
-    // 丢失 / htmx 换页影响。
-    var ta = container.querySelector('textarea');
-    if (ta && ta.easyMDEInstance) return ta.easyMDEInstance;
+    // 直接取该工具栏所属容器的 .CodeMirror 实例。
+    // 不能用 container.querySelector('textarea').easyMDEInstance：CodeMirror 5 的
+    // 隐藏输入框也是容器内的 textarea，会被核心的 initializeMDXEditor 误初始化成
+    // 一个嵌套 EasyMDE（内容为空）并挂上 easyMDEInstance，导致插入落到隐藏编辑器里。
     var cmEl = container.querySelector('.CodeMirror');
-    if (cmEl && cmEl.CodeMirror) return { codemirror: cmEl.CodeMirror };
+    if (cmEl && cmEl.CodeMirror && cmEl.closest('.EasyMDEContainer') === container) {
+      return { codemirror: cmEl.CodeMirror };
+    }
     return null;
   }
 
@@ -162,10 +163,27 @@ const EASYMDE_MEDIA_SCRIPT = `<script>
     }
   }
 
+  // CodeMirror 5 会在 .EasyMDEContainer 内创建一个隐藏输入 textarea，它也匹配核心的
+  // 初始化选择器“.richtext-container[data-editor-provider="easymde"] textarea”。
+  // 页面 htmx 换页（例如打开媒体选择器）后核心会再跑一次初始化，在这个隐藏 textarea
+  // 上建一个内容为空的嵌套 EasyMDE，后续插图就会落进隐藏编辑器、看不到 Markdown。
+  // 这里提前给它打上“已初始化”标记让核心跳过；核心的重复初始化在
+  // htmx:afterSwap 之后延迟 100ms 执行，因此必须在事件里同步处理。
+  function markInternalTextareas() {
+    var taList = document.querySelectorAll('.EasyMDEContainer textarea');
+    for (var i = 0; i < taList.length; i++) {
+      if (taList[i].dataset.mdxeditorInitialized !== 'true') {
+        taList[i].dataset.mdxeditorInitialized = 'true';
+      }
+    }
+  }
+
   function start() {
+    markInternalTextareas();
     relabelImageButtons();
     var tries = 0;
     var timer = setInterval(function () {
+      markInternalTextareas();
       relabelImageButtons();
       tries++;
       if (tries >= 20) clearInterval(timer);
@@ -177,12 +195,18 @@ const EASYMDE_MEDIA_SCRIPT = `<script>
   } else {
     start();
   }
+  // 同步打标记：必须早于核心在 htmx:afterSwap 后 100ms 的重复初始化。
+  document.addEventListener('htmx:afterSwap', markInternalTextareas);
   document.addEventListener('htmx:afterSwap', function () { setTimeout(start, 150); });
 
   var observerTimer = null;
   new MutationObserver(function () {
     if (observerTimer) return;
-    observerTimer = setTimeout(function () { observerTimer = null; relabelImageButtons(); }, 150);
+    observerTimer = setTimeout(function () {
+      observerTimer = null;
+      markInternalTextareas();
+      relabelImageButtons();
+    }, 150);
   }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>`
