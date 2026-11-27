@@ -31,6 +31,13 @@ export default {
         description: '一句话说明项目做什么',
         maxLength: 300,
       },
+      content: {
+        type: 'easymde',
+        title: '项目详情',
+        description: 'Markdown 内容，可用工具栏从媒体库插入图片',
+        toolbar: 'full',
+        height: 400,
+      },
       status: {
         type: 'select',
         title: '状态',

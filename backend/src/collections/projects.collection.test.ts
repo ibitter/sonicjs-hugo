@@ -14,6 +14,11 @@ describe('projects collection', () => {
     }
   })
 
+  it('uses the EasyMDE editor for project details', () => {
+    expect(projectsCollection.schema.properties.content.type).toBe('easymde')
+    expect(projectsCollection.schema.properties.content.title).toBe('项目详情')
+  })
+
   it('allows public read access', () => {
     expect(projectsCollection.access?.public).toContain('read')
   })
