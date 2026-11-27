@@ -8,7 +8,7 @@
 const REPO = 'ibitter/sonicjs-hugo'
 const THROTTLE_KEY = 'deploy:last'
 const THROTTLE_SECONDS = 60
-const CONTENT_PATH = /^\/(admin\/content|api\/content|api\/blog-posts)(\/|$)/
+const CONTENT_PATH = /^\/(admin\/content|api\/content|api\/blog-posts|api\/projects)(\/|$)/
 
 type HookEnv = {
   CACHE_KV: KVNamespace

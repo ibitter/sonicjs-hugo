@@ -46,6 +46,11 @@ jobs:
           SONICJS_API_URL: https://blog.ibit.qzz.io/api/blog-posts
         run: node scripts/sync-content.mjs
 
+      - name: Sync projects from SonicJS
+        env:
+          SONICJS_PROJECTS_API_URL: https://blog.ibit.qzz.io/api/projects
+        run: node scripts/sync-projects.mjs
+
       - name: Build site
         run: hugo --minify
 

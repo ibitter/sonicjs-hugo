@@ -6,6 +6,7 @@ import { stripContentFormRedeclaringScripts } from './admin-content-form-fix'
 import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
 import blogPostsCollection from './collections/blog-posts.collection'
+import projectsCollection from './collections/projects.collection'
 import { triggerDeployIfNeeded } from './deploy-hook'
 import { ensureEasyMdxActive } from './ensure-plugins'
 import { localizeResponse } from './i18n/admin-zh'
@@ -22,7 +23,7 @@ type Env = {
 }
 
 // 集合必须在创建应用前注册。
-registerCollections([blogPostsCollection])
+registerCollections([blogPostsCollection, projectsCollection])
 
 // 核心 adminApiRoutes 没有 GET /admin/api/users 列表，补上它供 author 下拉框使用。
 // 追加到 core 导出的 adminApiRoutes 上——它已经自带 requireAuth + requireRole(admin/editor)。
