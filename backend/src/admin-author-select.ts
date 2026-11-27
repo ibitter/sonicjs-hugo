@@ -14,12 +14,12 @@
  * 后端路由追加：见 index.ts 中的 adminApiRoutes.get('/users', ...)。
  */
 
-const SCRIPT_MARKER = 'sonic-author-select-v1'
+const SCRIPT_MARKER = 'sonic-author-select-v2'
 
 const AUTHOR_SELECT_SCRIPT = `<script>
 (function () {
-  if (window.__sonicAuthorSelectV1) return;
-  window.__sonicAuthorSelectV1 = true;
+  if (window.__sonicAuthorSelectV2) return;
+  window.__sonicAuthorSelectV2 = true;
 
   var cachedUsers = null;
 
@@ -56,8 +56,13 @@ const AUTHOR_SELECT_SCRIPT = `<script>
       select.disabled = hidden.disabled;
       select.innerHTML = '<option value="">-- 加载用户中 --</option>';
 
-      // 清空原搜索框 DOM，直接用 select 替换掉所有 input 和 dropdown。
+      // 核心把字段值放在容器里的隐藏 input 上（name=字段名，如 name="author"），
+      // 表单提交靠它。不能连同搜索框/下拉一起清掉，否则 author 根本不会被提交，
+      // 保存时核心校验 “author is required” 失败 → 返回 partial 重渲染 →
+      // （旧版）脚本报错 /（新版）作者下拉被清空。这里清掉搜索框和下拉后把隐藏
+      // input 挂回容器，select 仅作 UI，change 时同步 hidden.value。
       while (container.firstChild) container.removeChild(container.firstChild);
+      container.appendChild(hidden);
       container.appendChild(select);
       container.dataset.sonicAuthorSelect = '1';
 

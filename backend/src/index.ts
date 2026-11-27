@@ -2,6 +2,7 @@
 import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
 import { injectAdminAuthorSelect } from './admin-author-select'
+import { stripContentFormRedeclaringScripts } from './admin-content-form-fix'
 import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
 import blogPostsCollection from './collections/blog-posts.collection'
@@ -164,7 +165,9 @@ export default {
     const withLexicalMedia = await injectAdminMediaInsert(request, localized)
     const withEasymde = await injectAdminEasymdeMedia(request, withLexicalMedia)
     const withAuthorSelect = await injectAdminAuthorSelect(request, withEasymde)
-    return injectAdminChineseSlug(request, withAuthorSelect)
+    const withChineseSlug = await injectAdminChineseSlug(request, withAuthorSelect)
+    // 剥掉 htmx partial（保存校验失败重渲染）里会重复声明的一次性脚本块。
+    return stripContentFormRedeclaringScripts(request, withChineseSlug)
   },
 }
 
