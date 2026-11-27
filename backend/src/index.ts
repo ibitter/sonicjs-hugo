@@ -1,4 +1,5 @@
 import { createSonicJSApp, registerCollections } from '@sonicjs-cms/core'
+import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
 import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
@@ -84,6 +85,10 @@ export default {
     const mediaResponse = await serveMediaFile(request, env)
     if (mediaResponse) return mediaResponse
 
+    // 中文标题的 slug 建议接口（拼音转写），需在核心路由之前拦截。
+    const slugSuggestion = handleSlugSuggest(request)
+    if (slugSuggestion) return slugSuggestion
+
     // 冷启动时确保 easy-mdx 插件已激活（EasyMDE 编辑器依赖它），必须在核心
     // 渲染前执行，否则 isolate 级的插件状态缓存会把它记成 inactive。
     await ensureEasyMdxActive(env.DB)
@@ -93,6 +98,7 @@ export default {
     ctx.waitUntil(triggerDeployIfNeeded(request, response, env))
     const localized = await localizeResponse(request, response)
     const withLexicalMedia = await injectAdminMediaInsert(request, localized)
-    return injectAdminEasymdeMedia(request, withLexicalMedia)
+    const withEasymde = await injectAdminEasymdeMedia(request, withLexicalMedia)
+    return injectAdminChineseSlug(request, withEasymde)
   },
 }

@@ -20,7 +20,8 @@
     "seed": "tsx scripts/seed-admin.ts"
   },
   "dependencies": {
-    "@sonicjs-cms/core": "^3.0.1"
+    "@sonicjs-cms/core": "^3.0.1",
+    "pinyin-pro": "^3.29.5"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260724.1",
