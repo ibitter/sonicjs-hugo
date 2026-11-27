@@ -1,7 +1,10 @@
 import { createSonicJSApp, registerCollections } from '@sonicjs-cms/core'
+import { injectAdminEasymdeMedia } from './admin-easymde-media'
+import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
 import blogPostsCollection from './collections/blog-posts.collection'
 import { triggerDeployIfNeeded } from './deploy-hook'
+import { ensureEasyMdxActive } from './ensure-plugins'
 import { localizeResponse } from './i18n/admin-zh'
 
 type Env = {
@@ -20,7 +23,9 @@ registerCollections([blogPostsCollection])
 
 const app = createSonicJSApp({
   plugins: {
-    register: [],
+    // 注册 easy-mdx：让它进入核心的 wired 插件集合，避免冷启动时被
+    // pruneStaleUserPlugins 当作 stale 停用（详见 easymde-plugin.ts）。
+    register: [easyMdxPlugin],
   },
 })
 
@@ -79,10 +84,15 @@ export default {
     const mediaResponse = await serveMediaFile(request, env)
     if (mediaResponse) return mediaResponse
 
+    // 冷启动时确保 easy-mdx 插件已激活（EasyMDE 编辑器依赖它），必须在核心
+    // 渲染前执行，否则 isolate 级的插件状态缓存会把它记成 inactive。
+    await ensureEasyMdxActive(env.DB)
+
     const response = await app.fetch(request, env, ctx)
     // 内容发布/更新成功后异步触发静态站点重建，不阻塞当前请求。
     ctx.waitUntil(triggerDeployIfNeeded(request, response, env))
     const localized = await localizeResponse(request, response)
-    return injectAdminMediaInsert(request, localized)
+    const withLexicalMedia = await injectAdminMediaInsert(request, localized)
+    return injectAdminEasymdeMedia(request, withLexicalMedia)
   },
 }

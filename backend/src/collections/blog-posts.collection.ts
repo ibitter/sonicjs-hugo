@@ -29,9 +29,11 @@ export default {
         maxLength: 200,
       },
       content: {
-        type: 'lexical',
+        type: 'easymde',
         title: 'Content',
         required: true,
+        toolbar: 'full',
+        height: 500,
       },
       author: {
         type: 'user',
