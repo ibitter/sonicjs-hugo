@@ -1,7 +1,8 @@
 {{- $p := . -}}
-{{- $link := $p.link | default ($p.demo | default $p.repo) -}}
+{{- $external := not $p.url -}}
+{{- $link := $p.url | default ($p.link | default ($p.demo | default $p.repo)) -}}
 <article class="pj-card">
-  <a class="pj-card__media" href="{{ $link | default "#projects" }}"{{ if $link }} target="_blank" rel="noopener"{{ end }}>
+  <a class="pj-card__media" href="{{ $link | default "#projects" }}"{{ if and $link $external }} target="_blank" rel="noopener"{{ end }}>
     {{- with $p.cover }}
     <img src="{{ . }}" alt="{{ $p.name }}" loading="lazy" decoding="async">
     {{- else }}
@@ -19,8 +20,9 @@
       {{- range . }}<li>{{ . }}</li>{{ end }}
     </ul>
     {{- end }}
-    {{- if or $p.repo $p.demo }}
+    {{- if or $p.url $p.repo $p.demo }}
     <div class="pj-card__links">
+      {{- with $p.url }}<a class="pj-link" href="{{ . }}">详情 →</a>{{ end }}
       {{- with $p.repo }}<a class="pj-link" href="{{ . }}" target="_blank" rel="noopener">源码 →</a>{{ end }}
       {{- with $p.demo }}<a class="pj-link" href="{{ . }}" target="_blank" rel="noopener">演示 →</a>{{ end }}
     </div>

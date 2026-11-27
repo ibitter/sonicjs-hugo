@@ -11,6 +11,10 @@ d1-backup*.enc
 # Hugo 构建时自动生成
 assets/jsconfig.json
 
+# 项目详情页由 scripts/sync-projects.mjs 从 SonicJS API 生成，不入库
+content/projects/*.md
+!content/projects/_index.md
+
 # 文章由 scripts/sync-content.mjs 从 SonicJS API 生成，不入库
 content/posts/*
 !content/posts/_index.md

@@ -1,5 +1,7 @@
 /**
- * 从 SonicJS 公开 API 同步后台「项目」集合到 Hugo 的 data/projects.yaml。
+ * 从 SonicJS 公开 API 同步后台「项目」集合：
+ *   1. 生成 data/projects.yaml（首页 / 项目列表页的卡片数据）
+ *   2. 生成 content/projects/<slug>.md（每个项目的详情页，正文来自「项目详情」编辑器）
  *
  * 用法：
  *   node scripts/sync-projects.mjs
@@ -9,12 +11,14 @@
  * 保留现有的 data/projects.yaml，并返回 0 让构建继续。
  * 确实要清空时设置 ALLOW_EMPTY_PROJECTS=1。
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 
 const API_URL = process.env.SONICJS_PROJECTS_API_URL ?? 'https://blog.ibit.qzz.io/api/projects'
 const DATA_FILE = path.resolve('data', 'projects.yaml')
+const CONTENT_DIR = path.resolve('content', 'projects')
+const INDEX_FILE = path.join(CONTENT_DIR, '_index.md')
 
 const HEADER = `# 由 scripts/sync-projects.mjs 从 SonicJS 后台「项目」集合生成，请勿手改。
 # 字段：name / summary / status / stack / cover / repo / demo / link
@@ -52,6 +56,24 @@ function toOrder(value) {
   return Number.isFinite(num) && value !== '' && value !== null ? num : null
 }
 
+/** 详情页路径：优先用后台 slug，其次由名称生成，保留中文。 */
+function toSlug(raw, name, fallbackId) {
+  const source = str(raw) || name
+  const slug = source
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^\w\u4e00-\u9fff-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+  return slug || `project-${String(fallbackId ?? '').replace(/\W/g, '')}`
+}
+
+/** 只保留 YYYY-MM-DD。 */
+function toDate(value) {
+  const date = new Date(value ?? Date.now())
+  return Number.isNaN(date.getTime()) ? new Date().toISOString().slice(0, 10) : date.toISOString().slice(0, 10)
+}
+
 function toYaml(items) {
   const lines = [HEADER.trimEnd(), '']
   for (const item of items) {
@@ -65,17 +87,41 @@ function toYaml(items) {
     if (item.repo) lines.push(`  repo: ${JSON.stringify(item.repo)}`)
     if (item.demo) lines.push(`  demo: ${JSON.stringify(item.demo)}`)
     if (item.link) lines.push(`  link: ${JSON.stringify(item.link)}`)
+    lines.push(`  url: ${JSON.stringify(item.url)}`)
     lines.push('')
   }
   return `${lines.join('\n').trimEnd()}\n`
+}
+
+/** 生成单个项目的 Markdown 文件（front matter + 详情正文）。 */
+function toPage(item) {
+  const front = [
+    '---',
+    `title: ${JSON.stringify(item.name)}`,
+    `date: ${item.date}`,
+  ]
+  if (item.summary) front.push(`summary: ${JSON.stringify(item.summary)}`)
+  if (item.status) front.push(`status: ${JSON.stringify(item.status)}`)
+  if (item.stack.length) {
+    front.push(`stack: [${item.stack.map((tag) => JSON.stringify(tag)).join(', ')}]`)
+  }
+  if (item.cover) front.push(`cover: ${JSON.stringify(item.cover)}`)
+  if (item.repo) front.push(`repo: ${JSON.stringify(item.repo)}`)
+  if (item.demo) front.push(`demo: ${JSON.stringify(item.demo)}`)
+  if (item.order !== null) front.push(`order: ${item.order}`)
+  front.push(`url: ${JSON.stringify(item.url)}`)
+  front.push('---', '')
+  return `${front.join('\n')}\n${item.content}\n`
 }
 
 function mapItem(raw) {
   const data = raw?.data ?? {}
   const name = toText(data.name ?? raw?.name)
   if (!name) return null
+  const slug = toSlug(data.slug ?? raw?.slug, name, raw?.id)
   return {
     name,
+    slug,
     summary: toText(data.summary),
     status: toText(data.status),
     stack: toList(data.stack),
@@ -83,7 +129,10 @@ function mapItem(raw) {
     repo: toText(data.repo),
     demo: toText(data.demo),
     link: toText(data.link),
+    content: toText(data.content),
+    date: toDate(raw?.updated_at ?? raw?.created_at),
     order: toOrder(data.order),
+    url: `/projects/${slug}/`,
   }
 }
 
@@ -92,6 +141,28 @@ function sortItems(items) {
   const ordered = items.filter((item) => item.order !== null).sort((a, b) => a.order - b.order)
   const rest = items.filter((item) => item.order === null)
   return [...ordered, ...rest]
+}
+
+/** 生成每个项目的详情页，并清理后台已删除项目留下的旧文件。 */
+async function syncPages(items) {
+  await mkdir(CONTENT_DIR, { recursive: true })
+  const keep = new Set()
+  for (const item of items) {
+    const filename = `${item.slug}.md`
+    const file = path.join(CONTENT_DIR, filename)
+    keep.add(filename)
+    const markdown = toPage(item)
+    const current = await readFile(file, 'utf8').catch(() => '')
+    if (current !== markdown) await writeFile(file, markdown, 'utf8')
+  }
+
+  const existing = await readdir(CONTENT_DIR).catch(() => [])
+  for (const filename of existing) {
+    if (!filename.endsWith('.md')) continue
+    if (filename === '_index.md' || keep.has(filename)) continue
+    await unlink(path.join(CONTENT_DIR, filename))
+  }
+  return items.length
 }
 
 async function main() {
@@ -121,16 +192,26 @@ async function main() {
     }
   }
 
-  const yaml = toYaml(items)
-  const current = await readFile(DATA_FILE, 'utf8').catch(() => '')
-  if (current === yaml) {
-    console.log(`[projects] 无变化，共 ${items.length} 个项目`)
-    return
+  // 名称可能生成相同 slug，这里去重后同步到卡片 url。
+  const used = new Set()
+  for (const item of items) {
+    let slug = item.slug
+    let suffix = 2
+    while (used.has(slug)) slug = `${item.slug}-${suffix++}`
+    used.add(slug)
+    item.slug = slug
+    item.url = `/projects/${slug}/`
   }
 
-  await mkdir(path.dirname(DATA_FILE), { recursive: true })
-  await writeFile(DATA_FILE, yaml, 'utf8')
-  console.log(`[projects] 已同步 ${items.length} 个项目到 ${path.relative(process.cwd(), DATA_FILE)}`)
+  const yaml = toYaml(items)
+  const current = await readFile(DATA_FILE, 'utf8').catch(() => '')
+  if (current !== yaml) {
+    await mkdir(path.dirname(DATA_FILE), { recursive: true })
+    await writeFile(DATA_FILE, yaml, 'utf8')
+  }
+
+  await syncPages(items)
+  console.log(`[projects] 已同步 ${items.length} 个项目（data/projects.yaml + content/projects/*.md）`)
 }
 
 main().catch((error) => {

@@ -1,0 +1,41 @@
+{{ define "main" }}
+<article class="sakura-page sakura-project-page">
+  <div class="pj-detail">
+    <a class="pj-back" href="/projects/">← 返回项目列表</a>
+
+    <header class="pj-detail__head">
+      <div class="pj-detail__meta">
+        {{- with .Params.status }}<span class="pj-badge pj-badge--inline{{ if eq . "已归档" }} pj-badge--muted{{ end }}">{{ . }}</span>{{ end }}
+        <time datetime="{{ .Date.Format "2006-01-02" }}">更新于 {{ .Date.Format "2006-01-02" }}</time>
+      </div>
+      <h1 class="pj-detail__title">{{ .Title }}</h1>
+      {{- with .Params.summary }}<p class="pj-detail__summary">{{ . }}</p>{{ end }}
+      {{- with .Params.stack }}
+      <ul class="pj-card__stack">
+        {{- range . }}<li>{{ . }}</li>{{ end }}
+      </ul>
+      {{- end }}
+      {{- if or .Params.repo .Params.demo }}
+      <div class="pj-card__links">
+        {{- with .Params.repo }}<a class="pj-link" href="{{ . }}" target="_blank" rel="noopener">源码 →</a>{{ end }}
+        {{- with .Params.demo }}<a class="pj-link" href="{{ . }}" target="_blank" rel="noopener">演示 →</a>{{ end }}
+      </div>
+      {{- end }}
+    </header>
+
+    {{- with .Params.cover }}
+    <img class="pj-detail__cover" src="{{ . }}" alt="{{ $.Title }}" loading="eager" decoding="async">
+    {{- end }}
+
+    {{- if .Content }}
+    <div class="sakura-post-body pj-detail__body">{{ .Content }}</div>
+    {{- else }}
+    <p class="pj-empty">这个项目还没有填写详情。</p>
+    {{- end }}
+
+    <nav class="pj-detail__foot">
+      <a class="pj-btn" href="/projects/">返回项目列表</a>
+    </nav>
+  </div>
+</article>
+{{ end }}
