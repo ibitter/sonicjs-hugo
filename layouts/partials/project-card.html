@@ -1,0 +1,29 @@
+{{- $p := . -}}
+{{- $link := $p.link | default ($p.demo | default $p.repo) -}}
+<article class="pj-card">
+  <a class="pj-card__media" href="{{ $link | default "#projects" }}"{{ if $link }} target="_blank" rel="noopener"{{ end }}>
+    {{- with $p.cover }}
+    <img src="{{ . }}" alt="{{ $p.name }}" loading="lazy" decoding="async">
+    {{- else }}
+    <span class="pj-card__placeholder" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+    </span>
+    {{- end }}
+    {{- with $p.status }}<span class="pj-badge{{ if eq . "已归档" }} pj-badge--muted{{ end }}">{{ . }}</span>{{ end }}
+  </a>
+  <div class="pj-card__body">
+    <h3 class="pj-card__title">{{ $p.name }}</h3>
+    {{- with $p.summary }}<p class="pj-card__summary">{{ . }}</p>{{ end }}
+    {{- with $p.stack }}
+    <ul class="pj-card__stack">
+      {{- range . }}<li>{{ . }}</li>{{ end }}
+    </ul>
+    {{- end }}
+    {{- if or $p.repo $p.demo }}
+    <div class="pj-card__links">
+      {{- with $p.repo }}<a class="pj-link" href="{{ . }}" target="_blank" rel="noopener">源码 →</a>{{ end }}
+      {{- with $p.demo }}<a class="pj-link" href="{{ . }}" target="_blank" rel="noopener">演示 →</a>{{ end }}
+    </div>
+    {{- end }}
+  </div>
+</article>
