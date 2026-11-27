@@ -86,6 +86,8 @@ async function main() {
     const slug = String(item.slug ?? data.slug ?? item.id)
     const title = String(data.title ?? item.title ?? slug)
     const author = typeof data.author === 'string' ? data.author : ''
+    // 封面图来自后台媒体库（通常是 /files/<r2Key>），写入 Hugo 的 cover 字段。
+    const cover = typeof data.cover === 'string' ? data.cover.trim() : ''
     const summary = typeof data.excerpt === 'string' ? data.excerpt : ''
     const category = typeof data.category === 'string' ? data.category.trim() : ''
     const tags = toTags(data.tags)
@@ -98,6 +100,7 @@ async function main() {
       `slug: ${JSON.stringify(slug)}`,
     ]
     if (author) frontMatter.push(`author: ${JSON.stringify(author)}`)
+    if (cover) frontMatter.push(`cover: ${JSON.stringify(cover)}`)
     if (summary) frontMatter.push(`summary: ${JSON.stringify(summary)}`)
     if (category) frontMatter.push(`categories: ${JSON.stringify([category])}`)
     if (tags.length) frontMatter.push(`tags: ${JSON.stringify(tags)}`)

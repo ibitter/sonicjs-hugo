@@ -3,7 +3,14 @@
 {{- if ne $page.Params.cover false -}}
   {{- $cover = strings.TrimSpace ($page.Params.cover | default "") -}}
   {{- if not $cover -}}
-    {{- $cover = $page.Site.Params.defaultCover -}}
+    {{- $pool := $page.Site.Params.randomCovers -}}
+    {{- if and $pool (gt (len $pool) 0) -}}
+      {{- $idx := mod (hash.FNV32a $page.RelPermalink) (len $pool) -}}
+      {{- $cover = index $pool $idx -}}
+    {{- end -}}
+    {{- if not $cover -}}
+      {{- $cover = $page.Site.Params.defaultCover -}}
+    {{- end -}}
   {{- end -}}
   {{- if and $cover (not (or (hasPrefix $cover "http://") (hasPrefix $cover "https://") (hasPrefix $cover "//"))) -}}
     {{- if not (hasPrefix $cover "/") -}}

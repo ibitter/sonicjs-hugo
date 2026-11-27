@@ -28,6 +28,11 @@ export default {
         required: true,
         maxLength: 200,
       },
+      cover: {
+        type: 'media',
+        title: '封面图',
+        description: '列表缩略图与文章头图；留空则使用站点默认封面',
+      },
       content: {
         type: 'easymde',
         title: 'Content',

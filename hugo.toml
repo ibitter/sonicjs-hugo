@@ -37,6 +37,8 @@ enableRobotsTXT = true
   primaryColor = '#DF9193'
   favicon = '/hero/avatar.png'
   defaultCover = '/img/default-cover.png'
+  # 文章未设置 cover 时，从这些图片中按文章路径固定随机挑选一张作为封面
+  randomCovers = ['/hero/tt3.png', '/hero/hero-1.jpg', '/img/default-cover.png']
   math = false
   postIndent = true
 
