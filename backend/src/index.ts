@@ -1,6 +1,7 @@
-import { createSonicJSApp, registerCollections } from '@sonicjs-cms/core'
+import { createSonicJSApp, registerCollections, adminApiRoutes } from '@sonicjs-cms/core'
 import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
+import { injectAdminAuthorSelect } from './admin-author-select'
 import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
 import blogPostsCollection from './collections/blog-posts.collection'
@@ -21,6 +22,37 @@ type Env = {
 
 // 集合必须在创建应用前注册。
 registerCollections([blogPostsCollection])
+
+// 核心 adminApiRoutes 没有 GET /admin/api/users 列表，补上它供 author 下拉框使用。
+// 这里追加到 core 导出的 adminApiRoutes 上——它已经自带 requireAuth + requireRole(admin/editor)。
+adminApiRoutes.get('/users', async (c) => {
+  try {
+    const db = c.env.DB
+    const search = c.req.query('search') || ''
+    const stmt = db.prepare(`
+      SELECT id, first_name, last_name, email, role
+      FROM auth_user
+      WHERE is_active = 1
+        AND (
+          ? = ''
+          OR email LIKE ?
+          OR COALESCE(first_name, '') LIKE ?
+          OR COALESCE(last_name, '') LIKE ?
+        )
+      ORDER BY role ASC, email ASC
+    `)
+    const needle = `%${search}%`
+    const rows = await stmt.bind(search, needle, needle, needle).all()
+    const users = (rows.results ?? []).map((u: any) => {
+      const name = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email
+      return { id: u.id, name, email: u.email, role: u.role }
+    })
+    return c.json({ data: users, count: users.length })
+  } catch (error) {
+    console.error('[users list]', error)
+    return c.json({ error: 'Failed to list users' }, 500)
+  }
+})
 
 const app = createSonicJSApp({
   plugins: {
@@ -99,6 +131,7 @@ export default {
     const localized = await localizeResponse(request, response)
     const withLexicalMedia = await injectAdminMediaInsert(request, localized)
     const withEasymde = await injectAdminEasymdeMedia(request, withLexicalMedia)
-    return injectAdminChineseSlug(request, withEasymde)
+    const withAuthorSelect = await injectAdminAuthorSelect(request, withEasymde)
+    return injectAdminChineseSlug(request, withAuthorSelect)
   },
 }
