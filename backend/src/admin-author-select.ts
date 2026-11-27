@@ -143,7 +143,7 @@ export async function injectAdminAuthorSelect(
   headers.delete('content-length')
   headers.delete('content-encoding')
 
-  if (!html.includes('type="user"') || html.includes(SCRIPT_MARKER)) {
+  if ((!html.includes('user-search-field-container') && !html.includes('field-author')) || html.includes(SCRIPT_MARKER)) {
     return new Response(html, {
       status: response.status,
       statusText: response.statusText,

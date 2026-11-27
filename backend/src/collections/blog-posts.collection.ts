@@ -42,7 +42,7 @@ export default {
       },
       author: {
         type: 'user',
-        title: 'Author',
+        title: '作者',
         required: true,
       },
       category: {

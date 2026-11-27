@@ -1,4 +1,4 @@
-import { createSonicJSApp, registerCollections, adminApiRoutes } from '@sonicjs-cms/core'
+﻿import { createSonicJSApp, registerCollections, adminApiRoutes } from '@sonicjs-cms/core'
 import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
 import { injectAdminAuthorSelect } from './admin-author-select'
@@ -135,3 +135,5 @@ export default {
     return injectAdminChineseSlug(request, withAuthorSelect)
   },
 }
+
+
