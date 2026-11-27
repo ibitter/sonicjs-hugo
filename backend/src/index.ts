@@ -24,29 +24,61 @@ type Env = {
 registerCollections([blogPostsCollection])
 
 // 核心 adminApiRoutes 没有 GET /admin/api/users 列表，补上它供 author 下拉框使用。
-// 这里追加到 core 导出的 adminApiRoutes 上——它已经自带 requireAuth + requireRole(admin/editor)。
+// 追加到 core 导出的 adminApiRoutes 上——它已经自带 requireAuth + requireRole(admin/editor)。
+// 权限（后端为强制入口，前端下拉只是镜像）：
+//   超级管理员 = role='admin' 或 is_super_admin 标志 → 返回全部活跃用户，可任选作者；
+//   其余用户（editor/viewer） → 只返回自己，作者栏只能选自己。
 adminApiRoutes.get('/users', async (c) => {
   try {
     const db = c.env.DB
-    const search = c.req.query('search') || ''
-    const stmt = db.prepare(`
-      SELECT id, first_name, last_name, email, role
-      FROM auth_user
-      WHERE is_active = 1
-        AND (
-          ? = ''
-          OR email LIKE ?
-          OR COALESCE(first_name, '') LIKE ?
-          OR COALESCE(last_name, '') LIKE ?
+    const currentUser = c.get('user') as
+      | { userId?: string; role?: string; isSuperAdmin?: boolean }
+      | undefined
+    const isSuperAdmin =
+      currentUser?.isSuperAdmin === true || currentUser?.role === 'admin'
+
+    type UserRow = {
+      id: string
+      first_name: string | null
+      last_name: string | null
+      email: string
+      role: string | null
+    }
+    const toUser = (u: UserRow) => {
+      const name = `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() || u.email
+      return { id: u.id, name, email: u.email, role: u.role ?? '' }
+    }
+
+    let users: { id: string; name: string; email: string; role: string }[] = []
+
+    if (isSuperAdmin) {
+      const search = c.req.query('search') || ''
+      const needle = `%${search}%`
+      const stmt = db.prepare(`
+        SELECT id, first_name, last_name, email, role
+        FROM auth_user
+        WHERE is_active = 1
+          AND (
+            ? = ''
+            OR email LIKE ?
+            OR COALESCE(first_name, '') LIKE ?
+            OR COALESCE(last_name, '') LIKE ?
+          )
+        ORDER BY role ASC, email ASC
+      `)
+      const rows = await stmt.bind(search, needle, needle, needle).all()
+      users = (rows.results ?? []).map((u) => toUser(u as UserRow))
+    } else if (currentUser?.userId) {
+      const selfId = currentUser.userId
+      const row = await db
+        .prepare(
+          `SELECT id, first_name, last_name, email, role FROM auth_user WHERE id = ? AND is_active = 1 LIMIT 1`,
         )
-      ORDER BY role ASC, email ASC
-    `)
-    const needle = `%${search}%`
-    const rows = await stmt.bind(search, needle, needle, needle).all()
-    const users = (rows.results ?? []).map((u: any) => {
-      const name = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email
-      return { id: u.id, name, email: u.email, role: u.role }
-    })
+        .bind(selfId)
+        .first()
+      if (row) users = [toUser(row as UserRow)]
+    }
+
     return c.json({ data: users, count: users.length })
   } catch (error) {
     console.error('[users list]', error)
