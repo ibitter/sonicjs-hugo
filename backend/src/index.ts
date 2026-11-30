@@ -99,6 +99,24 @@ const app = createSonicJSApp({
 
 const FILES_PREFIX = '/files/'
 
+// 临时诊断接口（排查项目发布状态问题，确认后删除）。
+app.get('/api/_diag/status', async (c) => {
+  try {
+    const rows = await c.env.DB.prepare(
+      `SELECT collection_id,
+              status,
+              COUNT(*) AS total,
+              SUM(CASE WHEN json_extract(data, '$.status') IS NOT NULL THEN 1 ELSE 0 END) AS legacy_status,
+              GROUP_CONCAT(slug) AS slugs
+         FROM content
+        GROUP BY collection_id, status
+        ORDER BY collection_id, status`,
+    ).all()
+    return c.json({ rows: rows.results })
+  } catch (error) {
+    return c.json({ error: String(error) }, 500)
+  }
+})
 const MIME_BY_EXTENSION: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
