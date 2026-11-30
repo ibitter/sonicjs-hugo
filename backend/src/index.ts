@@ -11,6 +11,7 @@ import { triggerDeployIfNeeded } from './deploy-hook'
 import { ensureEasyMdxActive } from './ensure-plugins'
 import { localizeResponse } from './i18n/admin-zh'
 import { repairProjectsStatus } from './repair-projects-status'
+import { addSlugToLegacyProjects } from './add-project-slug'
 
 type Env = {
   DB: D1Database
@@ -162,6 +163,9 @@ export default {
 
     // 一次性把历史项目行被覆盖的发布状态修复为 published（详情见模块注释）。
     await repairProjectsStatus(env)
+
+    // 一次性给历史项目补上 slug 字段（之前集合没有这个字段）。
+    await addSlugToLegacyProjects(env)
 
     const response = await app.fetch(request, env, ctx)
     // 内容发布/更新成功后异步触发静态站点重建，不阻塞当前请求。

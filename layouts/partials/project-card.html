@@ -1,9 +1,10 @@
 {{- $p := . -}}
 {{- $external := not $p.url -}}
 {{- $link := $p.url | default ($p.link | default ($p.demo | default $p.repo)) -}}
+{{- $cover := partial "post-cover.html" (dict "Params" (dict "cover" (index $p "cover")) "RelPermalink" ($p.url | default $p.name) "Site" site) -}}
 <article class="pj-card">
   <a class="pj-card__media" href="{{ $link | default "#projects" }}"{{ if and $link $external }} target="_blank" rel="noopener"{{ end }}>
-    {{- with $p.cover }}
+    {{- with $cover }}
     <img src="{{ . }}" alt="{{ $p.name }}" loading="lazy" decoding="async">
     {{- else }}
     <span class="pj-card__placeholder" aria-hidden="true">

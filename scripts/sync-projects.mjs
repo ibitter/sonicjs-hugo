@@ -14,6 +14,7 @@
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { extractFirstImage } from './content-images.mjs'
 
 const API_URL = process.env.SONICJS_PROJECTS_API_URL ?? 'https://blog.ibit.qzz.io/api/projects'
 const DATA_FILE = path.resolve('data', 'projects.yaml')
@@ -126,7 +127,8 @@ function mapItem(raw) {
     // projectStatus 是现字段名；status 兼容早期字段命名。
     status: toText(data.projectStatus ?? data.status),
     stack: toList(data.stack),
-    cover: toMedia(data.cover),
+    // 与文章一致：优先后台封面，未设置时取项目详情里的第一张图片。
+    cover: toMedia(data.cover) || extractFirstImage(data.content),
     repo: toText(data.repo),
     demo: toText(data.demo),
     link: toText(data.link),

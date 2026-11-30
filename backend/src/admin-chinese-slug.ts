@@ -78,7 +78,11 @@ const CN_SLUG_SCRIPT = `<script>
   var manualEdited = false;
 
   function slugEl() { return document.getElementById(SLUG_ID); }
-  function titleEl() { return document.querySelector('input[name="title"]'); }
+  function titleEl() {
+    // 优先 title（文章集合），其次 name（项目集合等）。
+    return document.querySelector('input[name="title"]')
+      || document.querySelector('input[name="name"]');
+  }
   function hasChinese(s) { return /[\\u3400-\\u9FFF\\uF900-\\uFAFF]/.test(s || ''); }
   function isEditMode(el) { return !!(el && el.dataset && el.dataset.isEditMode === 'true'); }
 

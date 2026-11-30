@@ -25,6 +25,13 @@ export default {
         required: true,
         maxLength: 100,
       },
+      slug: {
+        type: 'slug',
+        title: 'URL Slug',
+        description: '项目详情页地址 /projects/<slug>/，可用「Regenerate from name」从项目名称生成',
+        required: true,
+        maxLength: 100,
+      },
       summary: {
         type: 'textarea',
         title: '简介',
@@ -77,10 +84,10 @@ export default {
         description: '数字越小越靠前，留空按更新时间倒序',
       },
     },
-    required: ['name'],
+    required: ['name', 'slug'],
   },
 
-  listFields: ['name', 'projectStatus', 'order'],
+  listFields: ['name', 'slug', 'projectStatus', 'order'],
   searchFields: ['name', 'summary', 'stack'],
   // 卡片排序由 sync-projects.mjs 读取 order 字段处理；后台列表按创建时间倒序。
   defaultSort: 'createdAt',

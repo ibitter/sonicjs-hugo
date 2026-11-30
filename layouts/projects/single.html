@@ -23,7 +23,8 @@
       {{- end }}
     </header>
 
-    {{- with .Params.cover }}
+    {{- $cover := partial "post-cover.html" . -}}
+    {{- with $cover }}
     <img class="pj-detail__cover" src="{{ . }}" alt="{{ $.Title }}" loading="eager" decoding="async">
     {{- end }}
 
