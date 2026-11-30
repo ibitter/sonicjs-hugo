@@ -3,11 +3,12 @@
  *   [pill 行（展示所有已有值）]
  *   [输入框] [添加 按钮]
  *
- * 数据来源仍是核心渲染的 hidden input（JSON 数组），只是把默认的「可折叠卡片列表」
- * DOM 替换成上面的简洁形态，提交时还是同一个 hidden input。
+ * 实现：CSS 仍 inline 注入；JS 改为外部文件 /admin/assets/tag-pills.js
+ * （Worker fetch handler 单独路由处理，见 index.ts），彻底绕开内联脚本注入的各种坑。
  */
 
 const SCRIPT_MARKER = 'sonic-tag-pills-v1'
+const EXTERNAL_JS_SRC = '/admin/assets/tag-pills.js'
 
 // 注入 CSS：pill 形态 + 隐藏原始卡片结构 + 输入行。
 const PILL_CSS = `
@@ -108,10 +109,18 @@ const PILL_CSS = `
   [data-structured-array][data-tag-pills] .tp-row button:hover { background: rgb(39 39 42); }
 </style>`
 
-const PILL_SCRIPT = `<script>
+const SCRIPT_TAG = `<script src="${EXTERNAL_JS_SRC}" defer><\/script>`
+
+// 给 Worker fetch handler 导出：直接返回 JS 内容，绕开 assets 路由。
+export const TAG_PILLS_JS_CONTENT = `/**
+ * tag-pills.js —— 把 array(string) 字段（文章 tags、项目 stack）改造成 pills + 输入框形态。
+ * 通过 <script src="${EXTERNAL_JS_SRC}"> 引入。
+ */
 (function () {
   if (window.__sonicTagPillsV1) return;
   window.__sonicTagPillsV1 = true;
+
+  var PILL_FIELDS = ['tags', 'stack'];
 
   function readHidden(input) {
     try {
@@ -142,8 +151,8 @@ const PILL_SCRIPT = `<script>
         chip.textContent = val;
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.setAttribute('aria-label', '删除 ' + val);
-        btn.textContent = '×';
+        btn.setAttribute('aria-label', 'Delete ' + val);
+        btn.textContent = '\\u00d7';
         btn.addEventListener('click', function () {
           var arr = readHidden(hidden);
           arr.splice(idx, 1);
@@ -186,11 +195,10 @@ const PILL_SCRIPT = `<script>
   function patchOne(field) {
     if (field.dataset.tagPills === 'true') return;
     var name = field.getAttribute('data-field-name') || '';
-    if (!name || !PILL_FIELDS.includes(name)) return;
+    if (!name || PILL_FIELDS.indexOf(name) === -1) return;
     var hidden = field.querySelector(':scope > input[type="hidden"]');
     if (!hidden) return;
     field.dataset.tagPills = 'true';
-    // 占位："标签" / "技术" 从 schema 里，回退用字段名
     var placeholder = name === 'tags' ? '输入标签后添加' : '输入技术栈后添加';
     buildRow(field, hidden, placeholder);
     renderPills(field, readHidden(hidden), hidden);
@@ -201,7 +209,6 @@ const PILL_SCRIPT = `<script>
     containers.forEach(patchOne);
   }
 
-  var PILL_FIELDS = ['tags', 'stack'];
   document.addEventListener('DOMContentLoaded', function () { patchAll(); });
   document.addEventListener('htmx:afterSwap', function () { setTimeout(function () { patchAll(); }, 80); });
   var tries = 0;
@@ -210,7 +217,11 @@ const PILL_SCRIPT = `<script>
     if (++tries >= 40) clearInterval(t);
   }, 200);
 })();
-</script>`
+`
+
+const TAG_PILLS_JS_PATH = EXTERNAL_JS_SRC
+
+export { TAG_PILLS_JS_PATH }
 
 /** 只处理后台 HTML 响应。 */
 export async function injectTagPills(
@@ -228,11 +239,9 @@ export async function injectTagPills(
   headers.delete('content-length')
   headers.delete('content-encoding')
 
-  // 只要是后台 HTML 就注入。别用 data-structured-array 当跳过条件：
-  // 后台是 SPA，表单 DOM（包括 array 字段）是 htmx 异步加载的，外壳 HTML
-  // 里根本没有这个标记——之前就栽在这里。脚本本身会在 patchAll 里做
-  // querySelectorAll，找不到就什么都不做，安全得很。
-  if (html.includes(SCRIPT_MARKER)) {
+  // 外壳 HTML 本来就没有 data-structured-array（SPA，表单 DOM 异步加载），
+  // 所以别用它当跳过条件——否则注入永远不会发生。
+  if (html.includes(SCRIPT_MARKER) || html.includes(EXTERNAL_JS_SRC)) {
     return new Response(html, {
       status: response.status,
       statusText: response.statusText,
@@ -242,12 +251,18 @@ export async function injectTagPills(
 
   const cssIndex = html.indexOf('</head>')
   const bodyIndex = html.lastIndexOf('</body>')
-  const withCss =
-    cssIndex === -1 ? html : html.slice(0, cssIndex) + PILL_CSS + html.slice(cssIndex)
-  const final =
-    bodyIndex === -1
-      ? withCss + PILL_SCRIPT
-      : withCss.slice(0, bodyIndex) + PILL_SCRIPT + withCss.slice(bodyIndex)
+
+  let withCss = html
+  if (cssIndex !== -1) {
+    withCss = html.slice(0, cssIndex) + PILL_CSS + html.slice(cssIndex)
+  }
+  let final: string
+  if (bodyIndex === -1) {
+    // partial 没有 </body>，追加到末尾
+    final = withCss + SCRIPT_TAG
+  } else {
+    final = withCss.slice(0, bodyIndex) + SCRIPT_TAG + withCss.slice(bodyIndex)
+  }
 
   return new Response(final, {
     status: response.status,

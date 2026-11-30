@@ -1,6 +1,6 @@
 ﻿import { createSonicJSApp, registerCollections, adminApiRoutes } from '@sonicjs-cms/core'
 import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
-import { injectTagPills } from './admin-tag-pills'
+import { injectTagPills, TAG_PILLS_JS_CONTENT, TAG_PILLS_JS_PATH } from './admin-tag-pills'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
 import { injectAdminAuthorSelect } from './admin-author-select'
 import { stripContentFormRedeclaringScripts } from './admin-content-form-fix'
@@ -153,6 +153,17 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const mediaResponse = await serveMediaFile(request, env)
     if (mediaResponse) return mediaResponse
+
+    // 给后台注入脚本提供静态 JS：tag-pills.js。
+    if (request.method === 'GET') {
+      const { pathname } = new URL(request.url)
+      if (pathname === TAG_PILLS_JS_PATH) {
+        const headers = new Headers()
+        headers.set('Content-Type', 'application/javascript; charset=utf-8')
+        headers.set('Cache-Control', 'public, max-age=3600')
+        return new Response(TAG_PILLS_JS_CONTENT, { headers })
+      }
+    }
 
     // 中文标题的 slug 建议接口（拼音转写），需在核心路由之前拦截。
     const slugSuggestion = handleSlugSuggest(request)
