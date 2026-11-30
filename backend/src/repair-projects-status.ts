@@ -6,7 +6,7 @@
  * 字段已改名为 projectStatus，这里把历史文档的发布状态补回 published。
  * 用 KV 标记保证只执行一次。
  */
-const FLAG_KEY = 'migration:projects-status-published-v2'
+const FLAG_KEY = 'migration:projects-status-published-v3'
 
 type Env = {
   DB: D1Database
@@ -32,7 +32,8 @@ export async function repairProjectsStatus(env: Env): Promise<void> {
           AND type_id = (SELECT id FROM document_types WHERE name = 'project')
           AND (
             status IN ('维护中', '已归档', '计划中')
-            OR json_extract(data, '$.status') IN ('维护中', '已归档', '计划中')
+            OR json_extract(data, '$.status') IS NOT NULL
+            OR status = 'draft'
           )`,
     )
       .bind(Date.now())
