@@ -228,8 +228,11 @@ export async function injectTagPills(
   headers.delete('content-length')
   headers.delete('content-encoding')
 
-  // 没有 array 字段就跳过注入（省体积）。
-  if (!html.includes('data-structured-array') || html.includes(SCRIPT_MARKER)) {
+  // 只要是后台 HTML 就注入。别用 data-structured-array 当跳过条件：
+  // 后台是 SPA，表单 DOM（包括 array 字段）是 htmx 异步加载的，外壳 HTML
+  // 里根本没有这个标记——之前就栽在这里。脚本本身会在 patchAll 里做
+  // querySelectorAll，找不到就什么都不做，安全得很。
+  if (html.includes(SCRIPT_MARKER)) {
     return new Response(html, {
       status: response.status,
       statusText: response.statusText,
