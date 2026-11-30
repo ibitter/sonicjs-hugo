@@ -38,7 +38,9 @@ export default {
         toolbar: 'full',
         height: 400,
       },
-      status: {
+      // 注意：不能叫 status —— content.status 是核心的发布状态列（draft/published），
+      // 同名自定义字段会把发布状态覆盖掉，导致公开 API 查不到已发布项目。
+      projectStatus: {
         type: 'select',
         title: '状态',
         enum: STATUS_OPTIONS,
@@ -78,7 +80,7 @@ export default {
     required: ['name'],
   },
 
-  listFields: ['name', 'status', 'order'],
+  listFields: ['name', 'projectStatus', 'order'],
   searchFields: ['name', 'summary', 'stack'],
   // 卡片排序由 sync-projects.mjs 读取 order 字段处理；后台列表按创建时间倒序。
   defaultSort: 'createdAt',

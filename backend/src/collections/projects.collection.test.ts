@@ -9,9 +9,14 @@ describe('projects collection', () => {
 
   it('exposes the card fields used by the homepage', () => {
     const properties = projectsCollection.schema.properties
-    for (const key of ['summary', 'status', 'stack', 'cover', 'repo', 'demo', 'link']) {
+    for (const key of ['summary', 'projectStatus', 'stack', 'cover', 'repo', 'demo', 'link']) {
       expect(properties).toHaveProperty(key)
     }
+  })
+
+  it('does not shadow the core publish status column', () => {
+    expect(projectsCollection.schema.properties).not.toHaveProperty('status')
+    expect(projectsCollection.listFields).toContain('projectStatus')
   })
 
   it('uses the EasyMDE editor for project details', () => {

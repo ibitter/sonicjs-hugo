@@ -123,7 +123,8 @@ function mapItem(raw) {
     name,
     slug,
     summary: toText(data.summary),
-    status: toText(data.status),
+    // projectStatus 是现字段名；status 兼容早期字段命名。
+    status: toText(data.projectStatus ?? data.status),
     stack: toList(data.stack),
     cover: toMedia(data.cover),
     repo: toText(data.repo),
