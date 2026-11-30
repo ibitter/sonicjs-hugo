@@ -17,11 +17,11 @@ const PILL_CSS = `
     flex-direction: column;
     gap: 10px;
   }
-  /* 隐藏核心默认的标题 / 原始卡片列表 / 模板 */
+  /* 隐藏核心默认的添加按钮区域 / 原始卡片列表 / 模板 */
   [data-structured-array][data-tag-pills] > div.flex.items-center {
     display: none !important;
   }
-  [data-structured-array][data-tag-pills] [data-structured-array-list],
+  [data-structured-array][data-tag-pills] .structured-array-list,
   [data-structured-array][data-tag-pills] > template {
     display: none !important;
   }
