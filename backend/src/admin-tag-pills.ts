@@ -186,7 +186,7 @@ const PILL_SCRIPT = `<script>
   function patchOne(field) {
     if (field.dataset.tagPills === 'true') return;
     var name = field.getAttribute('data-field-name') || '';
-    if (!name || !PILL_FIELD_NAMES.has(name)) return;
+    if (!name || !PILL_FIELDS.includes(name)) return;
     var hidden = field.querySelector(':scope > input[type="hidden"]');
     if (!hidden) return;
     field.dataset.tagPills = 'true';
