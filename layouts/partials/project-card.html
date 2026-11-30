@@ -18,7 +18,7 @@
     {{- with $p.summary }}<p class="pj-card__summary">{{ . }}</p>{{ end }}
     {{- with $p.stack }}
     <ul class="pj-card__stack">
-      {{- range . }}<li>{{ . }}</li>{{ end }}
+      {{- range . }}<li><a href="{{ printf "/stacks/%s/" (urlize .) }}">{{ . }}</a></li>{{ end }}
     </ul>
     {{- end }}
     {{- if or $p.url $p.repo $p.demo }}

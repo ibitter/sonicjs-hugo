@@ -10,9 +10,9 @@
       </div>
       <h1 class="pj-detail__title">{{ .Title }}</h1>
       {{- with .Params.summary }}<p class="pj-detail__summary">{{ . }}</p>{{ end }}
-      {{- with .Params.stack }}
+      {{- with .Params.stacks }}
       <ul class="pj-card__stack">
-        {{- range . }}<li>{{ . }}</li>{{ end }}
+        {{- range . }}<li><a href="{{ printf "/stacks/%s/" (urlize .) }}">{{ . }}</a></li>{{ end }}
       </ul>
       {{- end }}
       {{- if or .Params.repo .Params.demo }}

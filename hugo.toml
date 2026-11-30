@@ -12,6 +12,7 @@ enableRobotsTXT = true
 [taxonomies]
   category = 'categories'
   tag = 'tags'
+  stack = 'stacks'
 
 [outputs]
   home = ['HTML', 'RSS']

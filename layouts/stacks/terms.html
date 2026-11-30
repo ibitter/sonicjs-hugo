@@ -1,0 +1,13 @@
+{{ define "main" }}
+<article class="sakura-page sakura-taxonomy-page sakura-stacks-page">
+  {{- partial "page-header.html" . -}}
+  <div class="sakura-page-content">
+    <p class="sakura-taxonomy-count">共 {{ len .Data.Terms }} 个技术栈</p>
+    <div class="sakura-tag-buttons sakura-tags-list">
+      {{- range .Data.Terms.Alphabetical }}
+      <a class="sakura-tag-button" href="{{ .Page.RelPermalink }}">{{ .Page.LinkTitle }} [{{ .Count }}]</a>
+      {{- end }}
+    </div>
+  </div>
+</article>
+{{ end }}

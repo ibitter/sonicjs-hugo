@@ -1,0 +1,23 @@
+{{ define "main" }}
+{{- $pages := sort .Pages "Date" "desc" -}}
+<article class="sakura-page sakura-taxonomy-page sakura-projects-page">
+  {{- partial "page-header.html" . -}}
+  <div class="sakura-page-content">
+    <p class="sakura-taxonomy-count">共 {{ len $pages }} 个使用「{{ .Data.Term }}」的项目</p>
+    <div class="pj-grid">
+      {{- range $p := $pages }}
+      {{- $card := dict
+        "name" $p.Title
+        "summary" $p.Params.summary
+        "stack" $p.Params.stacks
+        "status" $p.Params.status
+        "cover" ($p.Params.cover | default "")
+        "url" $p.RelPermalink
+      -}}
+      {{- partial "project-card.html" $card -}}
+      {{- end }}
+    </div>
+    <nav class="pj-detail__foot"><a class="pj-btn" href="/stacks/">← 返回全部技术栈</a></nav>
+  </div>
+</article>
+{{ end }}

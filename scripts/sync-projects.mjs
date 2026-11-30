@@ -111,7 +111,8 @@ function toPage(item) {
   if (item.summary) front.push(`summary: ${JSON.stringify(item.summary)}`)
   if (item.status) front.push(`status: ${JSON.stringify(item.status)}`)
   if (item.stack.length) {
-    front.push(`stack: [${item.stack.map((tag) => JSON.stringify(tag)).join(', ')}]`)
+    // 页面参数用复数 stacks：Hugo taxonomy 配置是 stack = 'stacks'，front matter 键取 plural。
+    front.push(`stacks: [${item.stack.map((tag) => JSON.stringify(tag)).join(', ')}]`)
   }
   if (item.cover) front.push(`cover: ${JSON.stringify(item.cover)}`)
   if (item.repo) front.push(`repo: ${JSON.stringify(item.repo)}`)
