@@ -38,6 +38,45 @@ const AUTHOR_SELECT_SCRIPT = `<script>
       });
   }
 
+  // Content Info 卡片里的 Author 直接渲染 data.data.author，也就是用户 UUID。
+  // 这里把它解析成显示名（列表接口优先，单个用户接口兜底）。
+  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function resolveUserName(id) {
+    return fetchUsers()
+      .then(function (users) {
+        for (var i = 0; i < users.length; i++) {
+          if (users[i].id === id) return users[i].name || users[i].email;
+        }
+        // 列表接口对非超管只返回自己，兜底查单个用户。
+        return fetch('/admin/api/users/' + encodeURIComponent(id), { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (u) { return (u && (u.name || u.email)) || null; })
+          .catch(function () { return null; });
+      })
+      .catch(function () { return null; });
+  }
+
+  function applyContentInfoAuthor() {
+    var dts = document.querySelectorAll('dl dt');
+    for (var i = 0; i < dts.length; i++) {
+      var dt = dts[i];
+      if (!/^(author|作者)$/i.test((dt.textContent || '').trim())) continue;
+      var dd = dt.parentNode ? dt.parentNode.querySelector('dd') : null;
+      if (!dd) continue;
+      var raw = (dd.textContent || '').trim();
+      if (!UUID_RE.test(raw)) continue;
+      if (dd.getAttribute('data-sonic-author-resolved') === '1') continue;
+      dd.setAttribute('data-sonic-author-resolved', '1');
+      (function (node, id) {
+        resolveUserName(id).then(function (name) {
+          if (name) node.textContent = name;
+          else node.removeAttribute('data-sonic-author-resolved');
+        });
+      })(dd, raw);
+    }
+  }
+
   function applySelect() {
     var containers = document.querySelectorAll('.user-search-field-container');
     for (var i = 0; i < containers.length; i++) {
@@ -106,6 +145,8 @@ const AUTHOR_SELECT_SCRIPT = `<script>
 
   // 等 .user-search-field-container 出现（核心包是 document 直接渲染，一般在 DOMContentLoaded 前就有）。
   function waitForContainers() {
+    // Content Info 作者名解析与 user 字段是否存在无关，每次都尝试。
+    applyContentInfoAuthor();
     if (document.querySelectorAll('.user-search-field-container').length) {
       applySelect();
       return true;
@@ -122,13 +163,19 @@ const AUTHOR_SELECT_SCRIPT = `<script>
   }
 
   // htmx 换页 / 组件刷新时重跑（比如新建页面用的是 HX 渲染容器）。
-  document.addEventListener('htmx:afterSwap', function () { setTimeout(applySelect, 50); });
+  document.addEventListener('htmx:afterSwap', function () {
+    setTimeout(function () {
+      applySelect();
+      applyContentInfoAuthor();
+    }, 50);
+  });
   var observerTimer = null;
   new MutationObserver(function () {
     if (observerTimer) return;
     observerTimer = setTimeout(function () {
       observerTimer = null;
       applySelect();
+      applyContentInfoAuthor();
     }, 150);
   }).observe(document.body, { childList: true, subtree: true });
 })();
