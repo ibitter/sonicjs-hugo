@@ -313,8 +313,7 @@ export async function injectTagPills(
   headers.delete('content-length')
   headers.delete('content-encoding')
 
-  // 外壳 HTML 本来就没有 data-structured-array（SPA，表单 DOM 异步加载），
-  // 所以别用它当跳过条件——否则注入永远不会发生。
+  // 防重复：已经有 marker 或 JS src 就跳过
   if (html.includes(SCRIPT_MARKER) || html.includes(EXTERNAL_JS_SRC)) {
     return new Response(html, {
       status: response.status,
@@ -323,21 +322,19 @@ export async function injectTagPills(
     })
   }
 
-  // 找独立的 </head> / </body> 标签，跳过 <script> 和 <style> 块——
-  // 内联 JS 字符串里也可能出现 "</body>"，lastIndexOf 会误匹配。
-  const cssIndex = findClosingTag(html, 'head')
-  const bodyIndex = findClosingTag(html, 'body')
+  // 把 CSS 和 script defer 都注入到 </head> 前——
+  // 1) script defer 放 head 不阻塞渲染；
+  // 2) </head> 几乎不会出现在内联 JS 字符串里，远比 </body> 安全；
+  // 3) 单一注入点，避免多段拼接带来的偏移错位。
+  const headIndex = findClosingTag(html, 'head')
+  const injectBlock = PILL_CSS + '\n' + SCRIPT_TAG + '\n'
 
-  let withCss = html
-  if (cssIndex !== -1) {
-    withCss = html.slice(0, cssIndex) + PILL_CSS + html.slice(cssIndex)
-  }
   let final: string
-  if (bodyIndex === -1) {
-    // partial 没有 </body>，追加到末尾
-    final = withCss + SCRIPT_TAG
+  if (headIndex !== -1) {
+    final = html.slice(0, headIndex) + injectBlock + html.slice(headIndex)
   } else {
-    final = withCss.slice(0, bodyIndex) + SCRIPT_TAG + withCss.slice(bodyIndex)
+    // 没有 <head> 的 partial，追加到末尾
+    final = html + injectBlock
   }
 
   return new Response(final, {
