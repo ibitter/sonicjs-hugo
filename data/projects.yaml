@@ -1,28 +1,17 @@
-# 首页「项目展示」数据源，改这个文件即可更新首页项目卡片。
-#
-# 字段：
-#   name     项目名称（必填）
-#   summary  一句话简介
-#   status   状态徽章：维护中 / 已归档 / 计划中 …（可选）
-#   stack    技术栈标签数组（可选）
-#   cover    封面图地址（可选；同步时尝试正文首图，再无图则使用随机/默认封面）
-#   repo     源码地址（可选）
-#   demo     在线演示地址（可选）
-#   link     卡片图片点击跳转（可选；默认 demo，其次 repo）
+# 由 scripts/sync-projects.mjs 从 SonicJS 后台「项目」集合生成，请勿手改。
+# 字段：name / summary / status / stack / cover / repo / demo / link
 
-- name: SonicJS + Hugo 博客系统
-  summary: 自建内容后台 + Hugo 静态站点：Cloudflare Workers 上运行，D1 存数据、R2 存媒体，推送即自动构建部署。
-  status: 维护中
-  stack: [Cloudflare Workers, Hono, D1, R2, Hugo, TypeScript]
-  demo: https://blog.ibit.qzz.io
-  repo: https://github.com/ibitter/sonicjs-hugo
+- name: "RS485蝌蚪飞达"
+  summary: "面向 [青蛙贴片机 / LumenPnP] 的 8mm 编带智能飞达：RS485 总线、兼容 Photon 协议、OpenPnP 原生驱动，支持 SG90 / MG90S 舵机送料。"
+  status: "维护中"
+  stack: ["飞达", "RS485"]
+  repo: "https://github.com/ibitter/kedou-feeder"
+  url: "/projects/rs485-ke-dou-fei-da/"
 
-- name: RS485 智能飞达
-  summary: 用 STC8H 单片机和 RS485 总线改造贴片机飞达，让 OpenPnP 原生识别并统一控制。
-  status: 维护中
-  stack: [STC8H, RS485, C, OpenPnP]
-
-- name: 新项目占位
-  summary: 在 data/projects.yaml 里新增一条即可出现在这里，删掉本条即可移除。
-  status: 计划中
-  stack: [TODO]
+- name: "SonicJS + Hugo 博客系统"
+  summary: "自建内容后台 + Hugo 静态站点：Cloudflare Workers 上运行，D1 存数据、R2 存媒体，推送即自动构建部署。"
+  status: "维护中"
+  stack: ["Cloudflare Workers", "Hono", "D1", "R2", "Hugo", "TypeScript"]
+  repo: "https://github.com/ibitter/sonicjs-hugo"
+  demo: "https://blog.ibit.qzz.io"
+  url: "/projects/sonicjs-hugo/"
