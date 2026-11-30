@@ -22,8 +22,9 @@ const PILL_CSS = `
   [data-structured-array][data-tag-pills] > div.flex.items-center {
     display: none !important;
   }
-  [data-structured-array][data-tag-pills] .structured-array-list,
-  [data-structured-array][data-tag-pills] > template {
+  [data-structured-array][data-tag-pills] [data-structured-array-list],
+  [data-structured-array][data-tag-pills] > template,
+  [data-structured-array][data-tag-pills] [data-structured-empty] {
     display: none !important;
   }
   /* pill 行 */
