@@ -1,17 +1,19 @@
 # 由 scripts/sync-projects.mjs 从 SonicJS 后台「项目」集合生成，请勿手改。
 # 字段：name / summary / status / stack / cover / repo / demo / link
 
-- name: "RS485蝌蚪飞达"
-  summary: "面向 [青蛙贴片机 / LumenPnP] 的 8mm 编带智能飞达：RS485 总线、兼容 Photon 协议、OpenPnP 原生驱动，支持 SG90 / MG90S 舵机送料。"
-  status: "维护中"
-  stack: ["飞达", "RS485"]
-  repo: "https://github.com/ibitter/kedou-feeder"
-  url: "/projects/rs485-ke-dou-fei-da/"
-
 - name: "SonicJS + Hugo 博客系统"
+  date: "2026-11-30"
   summary: "自建内容后台 + Hugo 静态站点：Cloudflare Workers 上运行，D1 存数据、R2 存媒体，推送即自动构建部署。"
   status: "维护中"
   stack: ["Cloudflare Workers", "Hono", "D1", "R2", "Hugo", "TypeScript"]
   repo: "https://github.com/ibitter/sonicjs-hugo"
   demo: "https://blog.ibit.qzz.io"
   url: "/projects/sonicjs-hugo/"
+
+- name: "RS485蝌蚪飞达"
+  date: "2026-11-30"
+  summary: "面向 [青蛙贴片机 / LumenPnP] 的 8mm 编带智能飞达：RS485 总线、兼容 Photon 协议、OpenPnP 原生驱动，支持 SG90 / MG90S 舵机送料。"
+  status: "维护中"
+  stack: ["飞达", "RS485"]
+  repo: "https://github.com/ibitter/kedou-feeder"
+  url: "/projects/rs485-ke-dou-fei-da/"

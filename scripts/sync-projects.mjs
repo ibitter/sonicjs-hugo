@@ -75,10 +75,17 @@ function toDate(value) {
   return Number.isNaN(date.getTime()) ? new Date().toISOString().slice(0, 10) : date.toISOString().slice(0, 10)
 }
 
+/** 毫秒时间戳，仅用于排序；无法解析时退回当前时间。 */
+function toTime(value) {
+  const date = new Date(value ?? Date.now())
+  return Number.isNaN(date.getTime()) ? Date.now() : date.getTime()
+}
+
 function toYaml(items) {
   const lines = [HEADER.trimEnd(), '']
   for (const item of items) {
     lines.push(`- name: ${JSON.stringify(item.name)}`)
+    lines.push(`  date: ${JSON.stringify(item.date)}`)
     if (item.summary) lines.push(`  summary: ${JSON.stringify(item.summary)}`)
     if (item.status) lines.push(`  status: ${JSON.stringify(item.status)}`)
     if (item.stack.length) {
@@ -133,17 +140,22 @@ function mapItem(raw) {
     demo: toText(data.demo),
     link: toText(data.link),
     content: toText(data.content),
-    date: toDate(raw?.updated_at ?? raw?.created_at),
+    // 与文章同步保持一致：优先发布时间，其次创建时间，最后更新时间。
+    date: toDate(raw?.published_at ?? raw?.created_at ?? raw?.updated_at),
+    ts: toTime(raw?.published_at ?? raw?.created_at ?? raw?.updated_at),
     order: toOrder(data.order),
     url: `/projects/${slug}/`,
   }
 }
 
-/** 有 order 的按数值升序在前，其余保持 API 原有顺序。 */
+/** 按发布时间降序（最新发布在前）；时间相同再按手动 order 升序。 */
 function sortItems(items) {
-  const ordered = items.filter((item) => item.order !== null).sort((a, b) => a.order - b.order)
-  const rest = items.filter((item) => item.order === null)
-  return [...ordered, ...rest]
+  return items.slice().sort((a, b) => {
+    if (b.ts !== a.ts) return b.ts - a.ts
+    const ao = a.order === null ? Number.POSITIVE_INFINITY : a.order
+    const bo = b.order === null ? Number.POSITIVE_INFINITY : b.order
+    return ao - bo
+  })
 }
 
 /** 生成每个项目的详情页，并清理后台已删除项目留下的旧文件。 */
