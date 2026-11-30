@@ -105,14 +105,17 @@ async function handleDiagStatus(request: Request, env: Env): Promise<Response | 
   if (new URL(request.url).pathname !== '/api/_diag/status') return null
   try {
     const rows = await env.DB.prepare(
-      `SELECT collection_id,
-              status,
+      `SELECT t.name AS type_name,
+              d.status,
+              d.is_published,
+              d.is_current_draft,
+              (d.deleted_at IS NOT NULL) AS deleted,
               COUNT(*) AS total,
-              SUM(CASE WHEN json_extract(data, '$.status') IS NOT NULL THEN 1 ELSE 0 END) AS legacy_status,
-              GROUP_CONCAT(slug) AS slugs
-         FROM content
-        GROUP BY collection_id, status
-        ORDER BY collection_id, status`,
+              GROUP_CONCAT(d.slug) AS slugs
+         FROM documents d
+         LEFT JOIN document_types t ON t.id = d.type_id
+        GROUP BY t.name, d.status, d.is_published, d.is_current_draft, deleted
+        ORDER BY t.name, d.status`,
     ).all()
     return Response.json({ rows: rows.results })
   } catch (error) {

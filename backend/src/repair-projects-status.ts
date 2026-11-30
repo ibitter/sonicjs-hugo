@@ -1,12 +1,12 @@
 /**
- * 一次性修复：早期「项目」集合把自定义字段命名为 status，覆盖了 content.status
- * 这条核心发布状态列，导致项目被存成「维护中 / 已归档 / 计划中」，公开 API
- * （只返回 status = published）查不到，前端一直是兜底数据。
+ * 一次性修复：早期「项目」集合把自定义字段命名为 status，和文档发布状态同名，
+ * 结果项目被存成「维护中 / 已归档 / 计划中」，公开 API（只返回已发布文档）
+ * 查不到，前端一直显示兜底数据。
  *
- * 字段已改名为 projectStatus，这里把历史行的发布状态补回 published。
+ * 字段已改名为 projectStatus，这里把历史文档的发布状态补回 published。
  * 用 KV 标记保证只执行一次。
  */
-const FLAG_KEY = 'migration:projects-status-published-v1'
+const FLAG_KEY = 'migration:projects-status-published-v2'
 
 type Env = {
   DB: D1Database
@@ -23,14 +23,17 @@ export async function repairProjectsStatus(env: Env): Promise<void> {
       return
     }
     const result = await env.DB.prepare(
-      `UPDATE content
-         SET status = 'published',
-             published_at = COALESCE(published_at, ?)
-       WHERE collection_id = 'project'
-         AND (
-           status IN ('维护中', '已归档', '计划中')
-           OR json_extract(data, '$.status') IN ('维护中', '已归档', '计划中')
-         )`,
+      `UPDATE documents
+          SET status = 'published',
+              is_published = 1,
+              is_current_draft = 0,
+              published_at = COALESCE(published_at, ?)
+        WHERE deleted_at IS NULL
+          AND type_id = (SELECT id FROM document_types WHERE name = 'project')
+          AND (
+            status IN ('维护中', '已归档', '计划中')
+            OR json_extract(data, '$.status') IN ('维护中', '已归档', '计划中')
+          )`,
     )
       .bind(Date.now())
       .run()
