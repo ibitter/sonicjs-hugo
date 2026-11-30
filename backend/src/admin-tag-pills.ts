@@ -224,6 +224,79 @@ const TAG_PILLS_JS_PATH = EXTERNAL_JS_SRC
 
 export { TAG_PILLS_JS_PATH }
 
+/**
+ * 在 HTML 中找最后一个闭合标签 `</tagName>` 的位置，
+ * 跳过 `<script>` 和 `<style>` 块——因为内联 JS 字符串里可能包含
+ * 类似 "</body>" 的字面量，不能用 lastIndexOf 直接匹配。
+ */
+function findClosingTag(html: string, tagName: string): number {
+  const target = `</${tagName}`
+  const len = html.length
+  let inScript = false
+  let inStyle = false
+  let i = 0
+  while (i < len) {
+    if (!inStyle && !inScript) {
+      if (html.startsWith('<script', i)) { inScript = true; i += 7; continue }
+      if (html.startsWith('<style', i)) { inStyle = true; i += 6; continue }
+      // 检查目标闭合标签
+      if (html.startsWith(target, i)) {
+        // 后面必须是 > 或空白（大小写不敏感）
+        const after = i + target.length
+        const c = html[after]
+        if (c === '>' || c === ' ' || c === '\t' || c === '\n' || c === '/') {
+          // 继续往后找——要找最后一个
+          // 先跳过这个，继续扫描后面的
+          i = after
+          continue
+        }
+      }
+      i++
+    } else if (inScript) {
+      const j = html.indexOf('</script', i)
+      if (j === -1) break
+      inScript = false
+      i = j + 8 // skip past '</script'
+    } else { // inStyle
+      const j = html.indexOf('</style', i)
+      if (j === -1) break
+      inStyle = false
+      i = j + 7
+    }
+  }
+  // 现在反向找——更可靠
+  inScript = false; inStyle = false
+  let last = -1
+  i = 0
+  while (i < len) {
+    if (!inStyle && !inScript) {
+      if (html.startsWith('<script', i)) { inScript = true; i += 7; continue }
+      if (html.startsWith('<style', i)) { inStyle = true; i += 6; continue }
+      if (html.startsWith(target, i)) {
+        const after = i + target.length
+        const c = html[after]
+        if (c === '>' || c === ' ' || c === '\t' || c === '\n' || c === '/') {
+          last = i
+        }
+        i = after
+        continue
+      }
+      i++
+    } else if (inScript) {
+      const j = html.indexOf('</script', i)
+      if (j === -1) break
+      inScript = false
+      i = j + 8
+    } else {
+      const j = html.indexOf('</style', i)
+      if (j === -1) break
+      inStyle = false
+      i = j + 7
+    }
+  }
+  return last
+}
+
 /** 只处理后台 HTML 响应。 */
 export async function injectTagPills(
   request: Request,
@@ -250,8 +323,10 @@ export async function injectTagPills(
     })
   }
 
-  const cssIndex = html.indexOf('</head>')
-  const bodyIndex = html.lastIndexOf('</body>')
+  // 找独立的 </head> / </body> 标签，跳过 <script> 和 <style> 块——
+  // 内联 JS 字符串里也可能出现 "</body>"，lastIndexOf 会误匹配。
+  const cssIndex = findClosingTag(html, 'head')
+  const bodyIndex = findClosingTag(html, 'body')
 
   let withCss = html
   if (cssIndex !== -1) {
