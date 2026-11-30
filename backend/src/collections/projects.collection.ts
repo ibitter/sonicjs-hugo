@@ -55,11 +55,11 @@ export default {
         default: '维护中',
       },
       stack: {
-        type: 'tags',
+        type: 'array',
         title: '技术栈',
-        description: '输入后回车添加，支持多个',
-        placeholder: '如：TypeScript, Cloudflare Workers, Hugo',
-      } as unknown as CollectionConfig['schema']['properties']['stack'],
+        items: { type: 'string', title: '技术' },
+        description: '下方输入框添加，回车或点击按钮新增；点击已显示标签的 × 可删除',
+      },
       cover: {
         type: 'media',
         title: '封面图',

@@ -1,5 +1,6 @@
 ﻿import { createSonicJSApp, registerCollections, adminApiRoutes } from '@sonicjs-cms/core'
 import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
+import { injectTagPills } from './admin-tag-pills'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
 import { injectAdminAuthorSelect } from './admin-author-select'
 import { stripContentFormRedeclaringScripts } from './admin-content-form-fix'
@@ -175,8 +176,9 @@ export default {
     const withEasymde = await injectAdminEasymdeMedia(request, withLexicalMedia)
     const withAuthorSelect = await injectAdminAuthorSelect(request, withEasymde)
     const withChineseSlug = await injectAdminChineseSlug(request, withAuthorSelect)
+    const withTagPills = await injectTagPills(request, withChineseSlug)
     // 剥掉 htmx partial（保存校验失败重渲染）里会重复声明的一次性脚本块。
-    return stripContentFormRedeclaringScripts(request, withChineseSlug)
+    return stripContentFormRedeclaringScripts(request, withTagPills)
   },
 }
 
