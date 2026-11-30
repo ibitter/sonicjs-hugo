@@ -2,6 +2,12 @@
 import { handleSlugSuggest, injectAdminChineseSlug } from './admin-chinese-slug'
 import { injectTagPills, TAG_PILLS_JS_CONTENT, TAG_PILLS_JS_PATH } from './admin-tag-pills'
 import { injectAdminEasymdeMedia } from './admin-easymde-media'
+import {
+  injectAdminMediaPaging,
+  MEDIA_PAGE_SIZE,
+  renderMediaCard,
+  type MediaDocumentRow,
+} from './admin-media-paging'
 import { injectAdminAuthorSelect } from './admin-author-select'
 import { stripContentFormRedeclaringScripts } from './admin-content-form-fix'
 import { easyMdxPlugin } from './easymde-plugin'
@@ -88,6 +94,55 @@ adminApiRoutes.get('/users', async (c) => {
   } catch (error) {
     console.error('[users list]', error)
     return c.json({ error: 'Failed to list users' }, 500)
+  }
+})
+
+// 媒体选择器弹窗的「加载更多」数据接口。核心 /admin/media/selector 固定 24 条且没有
+// 分页参数，这里沿用 media_asset documents 的查询（与核心 MediaDocumentService.list 一致）
+// 补一个带 offset/search 的版本；adminApiRoutes 自带 requireAuth，权限与选择器一致。
+adminApiRoutes.get('/media/selector-more', async (c) => {
+  try {
+    const db = c.env.DB
+    const url = new URL(c.req.url)
+    const offset = Math.max(Number.parseInt(url.searchParams.get('offset') ?? '0', 10) || 0, 0)
+    const search = (url.searchParams.get('search') ?? '').trim()
+
+    const where = [
+      "type_id = 'media_asset'",
+      "tenant_id = 'default'",
+      'is_current_draft = 1',
+      'deleted_at IS NULL',
+    ]
+    const params: string[] = []
+    if (search) {
+      where.push(
+        "(json_extract(data, '$.filename') LIKE ? OR json_extract(data, '$.originalName') LIKE ? OR json_extract(data, '$.alt') LIKE ?)",
+      )
+      const term = `%${search}%`
+      params.push(term, term, term)
+    }
+    const clause = where.join(' AND ')
+
+    const [rowsResult, countResult] = await Promise.all([
+      db
+        .prepare(`SELECT * FROM documents WHERE ${clause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
+        .bind(...params, MEDIA_PAGE_SIZE, offset)
+        .all(),
+      db.prepare(`SELECT COUNT(*) AS total FROM documents WHERE ${clause}`).bind(...params).first(),
+    ])
+
+    const rows = (rowsResult.results ?? []) as MediaDocumentRow[]
+    const total = Number((countResult as { total?: number } | null)?.total ?? 0)
+
+    return c.json({
+      html: rows.map(renderMediaCard).join(''),
+      count: rows.length,
+      hasMore: offset + rows.length < total,
+      total,
+    })
+  } catch (error) {
+    console.error('[media selector more]', error)
+    return c.json({ error: 'Failed to load media' }, 500)
   }
 })
 
@@ -185,7 +240,8 @@ export default {
     const localized = await localizeResponse(request, response)
     const withLexicalMedia = await injectAdminMediaInsert(request, localized)
     const withEasymde = await injectAdminEasymdeMedia(request, withLexicalMedia)
-    const withAuthorSelect = await injectAdminAuthorSelect(request, withEasymde)
+    const withMediaPaging = await injectAdminMediaPaging(request, withEasymde)
+    const withAuthorSelect = await injectAdminAuthorSelect(request, withMediaPaging)
     const withChineseSlug = await injectAdminChineseSlug(request, withAuthorSelect)
     const withTagPills = await injectTagPills(request, withChineseSlug)
     // 剥掉 htmx partial（保存校验失败重渲染）里会重复声明的一次性脚本块。
