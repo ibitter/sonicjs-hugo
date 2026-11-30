@@ -55,11 +55,11 @@ export default {
         default: '维护中',
       },
       stack: {
-        type: 'array',
+        type: 'tags',
         title: '技术栈',
-        description: '每个标签一条，展示在卡片底部',
-        items: { type: 'string', title: '技术' },
-      },
+        description: '输入后回车添加，支持多个',
+        placeholder: '如：TypeScript, Cloudflare Workers, Hugo',
+      } as unknown as CollectionConfig['schema']['properties']['stack'],
       cover: {
         type: 'media',
         title: '封面图',

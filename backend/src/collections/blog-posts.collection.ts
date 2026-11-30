@@ -52,10 +52,11 @@ export default {
         enumLabels: ['技术', '生活', '随笔', '读书', '折腾'],
       },
       tags: {
-        type: 'array',
+        type: 'tags',
         title: '标签',
-        items: { type: 'string', title: '标签' },
-      },
+        description: '输入后回车添加，支持多个',
+        placeholder: '如：Hugo, Cloudflare, Workers',
+      } as unknown as CollectionConfig['schema']['properties']['tags'],
       publishedAt: {
         type: 'datetime',
         title: 'Published Date',
