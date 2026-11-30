@@ -99,10 +99,12 @@ const app = createSonicJSApp({
 
 const FILES_PREFIX = '/files/'
 
-// 临时诊断接口（排查项目发布状态问题，确认后删除）。
-app.get('/api/_diag/status', async (c) => {
+// 临时诊断（排查项目发布状态问题，确认后删除）。核心的 /api/:collection 路由
+// 会吃掉两段路径，所以这里在 app.fetch 之前直接拦截。
+async function handleDiagStatus(request: Request, env: Env): Promise<Response | null> {
+  if (new URL(request.url).pathname !== '/api/_diag/status') return null
   try {
-    const rows = await c.env.DB.prepare(
+    const rows = await env.DB.prepare(
       `SELECT collection_id,
               status,
               COUNT(*) AS total,
@@ -112,11 +114,12 @@ app.get('/api/_diag/status', async (c) => {
         GROUP BY collection_id, status
         ORDER BY collection_id, status`,
     ).all()
-    return c.json({ rows: rows.results })
+    return Response.json({ rows: rows.results })
   } catch (error) {
-    return c.json({ error: String(error) }, 500)
+    return Response.json({ error: String(error) }, { status: 500 })
   }
-})
+}
+
 const MIME_BY_EXTENSION: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -173,6 +176,9 @@ export default {
     // 中文标题的 slug 建议接口（拼音转写），需在核心路由之前拦截。
     const slugSuggestion = handleSlugSuggest(request)
     if (slugSuggestion) return slugSuggestion
+
+    const diag = await handleDiagStatus(request, env)
+    if (diag) return diag
 
     // 冷启动时确保 easy-mdx 插件已激活（EasyMDE 编辑器依赖它），必须在核心
     // 渲染前执行，否则 isolate 级的插件状态缓存会把它记成 inactive。
