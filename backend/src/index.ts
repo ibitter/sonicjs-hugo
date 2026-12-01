@@ -208,6 +208,8 @@ async function serveMediaFile(request: Request, env: Env): Promise<Response | nu
 // 本应用提供后台与 API；后台页面在出口处做中文改写，访客站点由 Hugo 渲染。
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const { pathname } = new URL(request.url)
+
     const mediaResponse = await serveMediaFile(request, env)
     if (mediaResponse) return mediaResponse
 
@@ -216,34 +218,44 @@ export default {
     if (statsResponse) return statsResponse
 
     // 给后台注入脚本提供静态 JS：tag-pills.js。
-    if (request.method === 'GET') {
-      const { pathname } = new URL(request.url)
-      if (pathname === TAG_PILLS_JS_PATH) {
-        const headers = new Headers()
-        headers.set('Content-Type', 'application/javascript; charset=utf-8')
-        headers.set('Cache-Control', 'public, max-age=3600')
-        return new Response(TAG_PILLS_JS_CONTENT, { headers })
-      }
+    if (request.method === 'GET' && pathname === TAG_PILLS_JS_PATH) {
+      const headers = new Headers()
+      headers.set('Content-Type', 'application/javascript; charset=utf-8')
+      headers.set('Cache-Control', 'public, max-age=3600')
+      return new Response(TAG_PILLS_JS_CONTENT, { headers })
     }
 
     // 中文标题的 slug 建议接口（拼音转写），需在核心路由之前拦截。
     const slugSuggestion = handleSlugSuggest(request)
     if (slugSuggestion) return slugSuggestion
 
-    // 冷启动时确保 easy-mdx 插件已激活（EasyMDE 编辑器依赖它），必须在核心
-    // 渲染前执行，否则 isolate 级的插件状态缓存会把它记成 inactive。
-    await ensureEasyMdxActive(env.DB)
+    // 只有后台与 API 请求需要这些启动兜底（登录、静态资源、其他路径都不需要），
+    // 避免每个请求都去查 D1/KV。
+    const needsBootstrap =
+      pathname === '/admin' ||
+      pathname.startsWith('/admin/') ||
+      pathname === '/api' ||
+      pathname.startsWith('/api/')
+    if (needsBootstrap) {
+      // 冷启动时确保 easy-mdx 插件已激活（EasyMDE 编辑器依赖它），必须在核心
+      // 渲染前执行，否则 isolate 级的插件状态缓存会把它记成 inactive。
+      await ensureEasyMdxActive(env.DB)
 
-    // 一次性把历史项目行被覆盖的发布状态修复为 published（详情见模块注释）。
-    await repairProjectsStatus(env)
+      // 一次性把历史项目行被覆盖的发布状态修复为 published（详情见模块注释）。
+      await repairProjectsStatus(env)
 
-    // 一次性给历史项目补上 slug 字段（之前集合没有这个字段）。
-    await addSlugToLegacyProjects(env)
+      // 一次性给历史项目补上 slug 字段（之前集合没有这个字段）。
+      await addSlugToLegacyProjects(env)
+    }
 
     const response = await app.fetch(request, env, ctx)
     // 内容发布/更新成功后异步触发静态站点重建，不阻塞当前请求。
     ctx.waitUntil(triggerDeployIfNeeded(request, response, env))
     const localized = await localizeResponse(request, response)
+
+    // 非 HTML 响应（JSON/文件等）不需要任何后台脚本注入，直接返回。
+    if (!(localized.headers.get('content-type') ?? '').includes('text/html')) return localized
+
     const withLexicalMedia = await injectAdminMediaInsert(request, localized)
     const withEasymde = await injectAdminEasymdeMedia(request, withLexicalMedia)
     const withMediaPaging = await injectAdminMediaPaging(request, withEasymde)

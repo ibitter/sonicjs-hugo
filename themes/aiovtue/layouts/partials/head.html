@@ -38,6 +38,8 @@
 <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "index.xml" | absURL }}">
 {{- $commentProvider := default "twikoo" site.Params.comment.provider -}}
 <meta name="sakura-comment-provider" content="{{ $commentProvider }}">
+{{- $lazyComments := resources.Get "js/lazy-comments.js" | js.Build (dict "format" "esm") | minify | fingerprint }}
+<meta name="sakura-lazy-comments" content="{{ $lazyComments.RelPermalink }}">
 {{- if eq $commentProvider "waline" -}}
   {{- with site.Params.waline.serverURL -}}
 <link rel="stylesheet" href="https://unpkg.com/@waline/client@3.15.2/dist/waline.css">
@@ -63,7 +65,8 @@
 <style>{{ $themeVars.Content | safeCSS }}</style>
 {{- partial "post-font-size-style.html" . -}}
 {{ if .IsHome }}<style>:root{--sakura-hero-placeholder:#fafafa;--sakura-hero-placeholder-from:#f5f5f5;--sakura-hero-placeholder-to:#fff}html.dark{--sakura-hero-placeholder:#e8e8e8;--sakura-hero-placeholder-from:#ececec;--sakura-hero-placeholder-to:#e0e0e0}html.is-home,html.is-home body{background:var(--sakura-hero-placeholder)}html.dark.is-home,html.dark.is-home body{background:#1a1a1a}</style>{{ end }}
-<link rel="stylesheet" href="{{ "fonts/lxgw-wenkai-screen/style.css" | relURL }}">
+<link rel="preload" href="{{ "fonts/lxgw-wenkai-screen/lxgw-site.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ "fonts/lxgw-wenkai-screen/site-subset.css" | relURL }}">
 {{ $css := resources.Get "css/main.scss" | css.Sass | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
 {{- partial "hero-grid-style.html" . -}}
@@ -75,4 +78,5 @@
 {{- partial "moments-script-meta.html" . -}}
 {{- partial "excalidraw-script-meta.html" . -}}
 {{- partial "gallery-post-script-meta.html" . -}}
-<script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js" defer></script>
+<script src="{{ "js/iconify-preload.js" | relURL }}" defer></script>
+<script src="{{ "js/iconify-icon.min.js" | relURL }}" defer></script>

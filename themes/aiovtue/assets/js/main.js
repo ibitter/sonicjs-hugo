@@ -1,5 +1,4 @@
 
-import { cleanupPageComments, initPageComments, initTwikooVisitors } from './comments.js'
 import { runPageCleanups } from './page-cleanup.js'
 import { bootShell, bindCopyYmlBtn } from './shell.js'
 import { updateSidebarNavActive } from './sidebar.js'
@@ -30,7 +29,6 @@ import {
   refreshMobileCardsListPage,
   cleanupHomeObservers,
 } from './home.js'
-import { customizeTwikooCommentForm, observeTwikooCommentForm, cleanupTwikooFormObserver } from './twikoo-form.js'
 import { initLightbox, initAlbumVideoThumbs, cleanupLightbox } from './lightbox.js'
 import { initCharts, cleanupCharts } from './charts.js'
 import { initFooterLinks, initLinksPreviewShuffle, initLinksRssSpotlight, cleanupLinksRssSpotlight } from './links.js'
@@ -42,12 +40,30 @@ import { initWeeklyLoadMore, bootstrapWeeklyLoadMore } from './weekly.js'
 import { cancelTypeWriter } from './typewriter.js'
 import { bootSignatureWidget } from './signature-boot.js'
 
+// 评论区脚本从主 bundle 拆出（lazy-comments.js），仅在页面存在评论/访问量元素时按需加载。
+let commentsApi = null
+
+function mountComments() {
+  const lazyCommentsUrl = document.querySelector('meta[name="sakura-lazy-comments"]')?.content
+  const hasComments =
+    document.getElementById('page-comment-section') ||
+    document.getElementById('twikoo_visitors') ||
+    document.querySelector('.moment-comment-root')
+  if (!lazyCommentsUrl || !hasComments) return
+  void import(/* @vite-ignore */ lazyCommentsUrl)
+    .then((mod) => {
+      commentsApi = mod
+      mod.mountComments()
+    })
+    .catch((err) => console.warn('[comments]', err))
+}
+
 function unmountPage() {
   runPageCleanups()
   cleanupHero()
   cleanupCharts()
-  cleanupTwikooFormObserver()
-  cleanupPageComments()
+  commentsApi?.cleanupTwikooFormObserver()
+  commentsApi?.cleanupPageComments()
   cleanupLinksRssSpotlight()
   cleanupHomeObservers()
   cleanupLightbox()
@@ -79,13 +95,7 @@ function mountPage() {
   scheduleHomeCardsLoadMoreSync()
   initWeeklyLoadMore()
   initPostToc()
-  initPageComments({
-    onTwikooReady: () => {
-      customizeTwikooCommentForm()
-      observeTwikooCommentForm()
-    },
-  })
-  initTwikooVisitors()
+  mountComments()
   initAlbumPasswordGate()
   initPostImageRows()
   initPostAiSummary()
