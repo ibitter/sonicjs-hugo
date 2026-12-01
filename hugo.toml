@@ -128,14 +128,14 @@ enableRobotsTXT = true
     offset = 0
 
     [params.navbar.mobileCollapse]
-      enable = true
+      enable = false
       includeHome = false
       scrollThreshold = 5
       scrollDelta = 10
       revealMode = 'scrollUp'
 
     [params.navbar.desktopCollapse]
-      enable = true
+      enable = false
       includeHome = false
       scrollThreshold = 5
       scrollDelta = 5
