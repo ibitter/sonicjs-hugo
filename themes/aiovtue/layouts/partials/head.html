@@ -65,8 +65,12 @@
 <style>{{ $themeVars.Content | safeCSS }}</style>
 {{- partial "post-font-size-style.html" . -}}
 {{ if .IsHome }}<style>:root{--sakura-hero-placeholder:#fafafa;--sakura-hero-placeholder-from:#f5f5f5;--sakura-hero-placeholder-to:#fff}html.dark{--sakura-hero-placeholder:#e8e8e8;--sakura-hero-placeholder-from:#ececec;--sakura-hero-placeholder-to:#e0e0e0}html.is-home,html.is-home body{background:var(--sakura-hero-placeholder)}html.dark.is-home,html.dark.is-home body{background:#1a1a1a}</style>{{ end }}
-<link rel="preload" href="{{ "fonts/lxgw-wenkai-screen/lxgw-site.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{ "fonts/lxgw-wenkai-screen/site-subset.css" | relURL }}">
+{{- with resources.Get "fonts/lxgw-site.woff2" }}
+  {{- $font := . | fingerprint }}
+<link rel="preload" href="{{ $font.RelPermalink }}" as="font" type="font/woff2" crossorigin>
+  {{- $fontCss := printf "@font-face{font-family:'LXGW WenKai Screen';src:url('%s') format('woff2');font-weight:400;font-style:normal;font-display:swap}" $font.RelPermalink | resources.FromString "css/lxgw-site.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $fontCss.RelPermalink }}" integrity="{{ $fontCss.Data.Integrity }}" crossorigin="anonymous">
+{{- end }}
 {{ $css := resources.Get "css/main.scss" | css.Sass | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
 {{- partial "hero-grid-style.html" . -}}

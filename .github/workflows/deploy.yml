@@ -27,7 +27,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
 
       # 锁定 npm 11：Node 22 自带的 npm 10 会误判 lock 文件不同步
       - name: Use npm 11
@@ -50,6 +52,14 @@ jobs:
         env:
           SONICJS_PROJECTS_API_URL: https://blog.ibit.qzz.io/api/projects
         run: node scripts/sync-projects.mjs
+
+      # 字体子集脚本依赖根目录 devDependencies（subset-font / fontkit）
+      - name: Install site dependencies
+        run: npm ci
+
+      # 扫描同步后的站点文案生成子集字体，产物由 hugo 构建时 fingerprint
+      - name: Subset site font
+        run: npm run font
 
       - name: Build site
         run: hugo --minify

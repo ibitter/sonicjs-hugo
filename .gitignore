@@ -18,3 +18,7 @@ content/projects/*.md
 # 文章由 scripts/sync-content.mjs 从 SonicJS API 生成，不入库
 content/posts/*
 !content/posts/_index.md
+
+# 字体子集产物与源字体缓存（scripts/subset-font.mjs 生成）
+assets/fonts/lxgw-site.woff2
+.cache/
