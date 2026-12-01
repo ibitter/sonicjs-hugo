@@ -41,7 +41,22 @@ const TABLES_SQL = [
      visitor TEXT NOT NULL,
      PRIMARY KEY (day, scope, path, visitor)
    )`,
+  // 防刷：同一访客 + 同一路径每分钟最多记 1 次 PV。
+  `CREATE TABLE IF NOT EXISTS blog_stats_rate (
+     minute INTEGER NOT NULL,
+     visitor TEXT NOT NULL,
+     path TEXT NOT NULL,
+     PRIMARY KEY (minute, visitor, path)
+   )`,
 ]
+
+/** 常见爬虫 / 监控 / 脚本 UA，命中后只读不计数。 */
+const BOT_UA =
+  /(bot|crawler|spider|slurp|bingpreview|headless|lighthouse|pingdom|uptime|monitor|preview|curl|wget|python-requests|axios|node-fetch|go-http-client|okhttp|java\/|scrapy|ahrefs|semrush|facebookexternalhit|telegrambot|discordbot|twitterbot|linkedinbot|applebot|yandex|baiduspider|sogou|360spider)/i
+
+export function isBotUserAgent(ua: string): boolean {
+  return !ua.trim() || BOT_UA.test(ua)
+}
 
 let schemaReady: Promise<void> | null = null
 
@@ -156,8 +171,41 @@ export async function handleStatsRequest(request: Request, env: StatsEnv): Promi
 
       const ip = request.headers.get('cf-connecting-ip') ?? '0.0.0.0'
       const ua = request.headers.get('user-agent') ?? ''
+
+      // 爬虫 / 监控 / 空 UA：只返回当前计数，不写入。
+      if (isBotUserAgent(ua)) {
+        const data = await readCounts(env.DB, path, day)
+        return new Response(JSON.stringify({ path, date: day, counted: false, reason: 'bot', ...data }), {
+          headers,
+        })
+      }
+
       const salt = env.STATS_SALT ?? 'sonicjs-blog-stats'
       const visitor = await hashVisitor(ip, ua, day, salt)
+
+      // 2) 防刷：同一访客 + 同一路径每分钟最多计数一次。
+      const minute = Math.floor(Date.now() / 60000)
+      const gate = await env.DB.prepare(
+        `INSERT INTO blog_stats_rate (minute, visitor, path) VALUES (?, ?, ?)
+         ON CONFLICT(minute, visitor, path) DO NOTHING`,
+      )
+        .bind(minute, visitor, path)
+        .run()
+      if ((gate.meta?.changes ?? 0) === 0) {
+        const data = await readCounts(env.DB, path, day)
+        return new Response(
+          JSON.stringify({ path, date: day, counted: false, reason: 'rate-limited', ...data }),
+          { headers },
+        )
+      }
+
+      // 顺手清理 2 天前的频控记录（低频触发，失败不影响主流程）。
+      if (Math.random() < 0.02) {
+        void env.DB.prepare('DELETE FROM blog_stats_rate WHERE minute < ?')
+          .bind(minute - 2880)
+          .run()
+          .catch(() => undefined)
+      }
 
       // 1) 先按天去重写 visitor，判断这次是否是新访客（site / page 各一份）
       const visitorResults = await env.DB.batch([
@@ -199,7 +247,7 @@ export async function handleStatsRequest(request: Request, env: StatsEnv): Promi
       await env.DB.batch(statements)
 
       const data = await readCounts(env.DB, path, day)
-      return new Response(JSON.stringify({ path, date: day, ...data }), { headers })
+      return new Response(JSON.stringify({ path, date: day, counted: true, ...data }), { headers })
     }
 
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers })

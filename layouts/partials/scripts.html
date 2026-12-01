@@ -5,7 +5,40 @@
 {{- if partial "signature-needed.html" . -}}
 <script src="{{ `/signature/signature.js` | relURL }}" defer></script>
 {{- end -}}
-<script src="//cdn.busuanzi.cc/busuanzi/3.6.9/busuanzi.min.js" defer></script>
+{{- /* 自建 PV/UV 统计：数据来自本站 Worker + D1（/api/stats），不再依赖 cdn.busuanzi.cc */ -}}
+<script>
+(function () {
+  if (window.__blogStatsHitSent) return;
+  window.__blogStatsHitSent = true;
+  var path = location.pathname || '/';
+  fetch('/api/stats/hit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ path: path }),
+    keepalive: true
+  }).then(function (res) {
+    return res.ok ? res.json() : null;
+  }).then(function (data) {
+    if (!data) return;
+    var values = {
+      busuanzi_today_pv: data.today && data.today.pv,
+      busuanzi_today_uv: data.today && data.today.uv,
+      busuanzi_site_pv: data.site && data.site.pv,
+      busuanzi_site_uv: data.site && data.site.uv
+    };
+    if (data.page) {
+      values.busuanzi_page_pv = data.page.pv;
+      values.busuanzi_page_uv = data.page.uv;
+    }
+    Object.keys(values).forEach(function (id) {
+      var value = values[id];
+      if (value === undefined || value === null) return;
+      var el = document.getElementById(id);
+      if (el) el.textContent = String(value);
+    });
+  }).catch(function () {});
+})();
+</script>
 {{ $js := resources.Get "js/main.js" | js.Build | minify | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" crossorigin="anonymous" defer></script>
 {{ $customCss := resources.Get "css/custom.css" | minify | fingerprint }}
