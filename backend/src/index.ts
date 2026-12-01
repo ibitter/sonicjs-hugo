@@ -31,6 +31,7 @@ type Env = {
   STATS_SALT?: string
   ENVIRONMENT?: string
   CORS_ORIGINS?: string
+  MEDIA_ALLOWED_ORIGINS?: string
 }
 
 // 集合必须在创建应用前注册。
@@ -171,6 +172,35 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   webm: 'video/webm',
 }
 
+// 媒体防盗链：放行无 Referer（直接访问、RSS 阅读器、社交预览）与同站引用，
+// 其余来源只允许 MEDIA_ALLOWED_ORIGINS / CORS_ORIGINS 里配置的域名。
+// Referer 可以被客户端伪造，这里用于拦住常见的站外盗链，不是安全边界。
+function isMediaRefererAllowed(request: Request, env: Env): boolean {
+  const referer = request.headers.get('referer')
+  if (!referer) return true
+
+  let refererHost: string
+  try {
+    refererHost = new URL(referer).host
+  } catch {
+    return false
+  }
+  if (refererHost === new URL(request.url).host) return true
+
+  const allowlist = `${env.MEDIA_ALLOWED_ORIGINS ?? ''},${env.CORS_ORIGINS ?? ''}`
+  return allowlist
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .some((origin) => {
+      try {
+        return new URL(origin).host === refererHost
+      } catch {
+        return false
+      }
+    })
+}
+
 // 媒体库文件对访客公开：把 /files/<key> 映射到 R2 里的对象，
 // 这样文章正文和媒体选择器里的 <img src="/files/..."> 都能加载。
 async function serveMediaFile(request: Request, env: Env): Promise<Response | null> {
@@ -178,6 +208,12 @@ async function serveMediaFile(request: Request, env: Env): Promise<Response | nu
   if (!pathname.startsWith(FILES_PREFIX)) return null
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method Not Allowed', { status: 405 })
+  }
+  if (!isMediaRefererAllowed(request, env)) {
+    return new Response('Forbidden', {
+      status: 403,
+      headers: { 'Cache-Control': 'no-store' },
+    })
   }
 
   let key: string

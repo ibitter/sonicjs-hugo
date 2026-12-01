@@ -44,6 +44,8 @@ id = "bac94bfdde224c8598cfc9ef71e22d47" # Run: wrangler kv namespace create CACH
 [vars]
 ENVIRONMENT = "production"
 CORS_ORIGINS = "https://blog.ibit.qzz.io,http://127.0.0.1:8787,http://127.0.0.1:4321"
+# 媒体（/files/*）防盗链额外放行的来源，逗号分隔；同站与无 Referer 始终放行
+# MEDIA_ALLOWED_ORIGINS = "https://example.com"
 
 # Observability
 [observability]
