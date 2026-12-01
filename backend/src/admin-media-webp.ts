@@ -51,8 +51,10 @@ const MEDIA_WEBP_SCRIPT = `<script>
       if (bitmap.close) bitmap.close();
 
       var blob = await encode(canvas);
+      // 浏览器不支持 WebP 编码时会回退成 PNG，这种情况保留原图。
+      if (!blob || blob.type !== 'image/webp') return file;
       // 压缩收益不明显时保留原图，避免反而变大。
-      if (!blob || blob.size >= file.size * 0.95) return file;
+      if (blob.size >= file.size * 0.95) return file;
 
       var name = file.name.replace(/\\.[^.]+$/, '') + '.webp';
       return new File([blob], name, { type: 'image/webp', lastModified: Date.now() });
