@@ -19,6 +19,7 @@ import { ensureEasyMdxActive } from './ensure-plugins'
 import { localizeResponse } from './i18n/admin-zh'
 import { repairProjectsStatus } from './repair-projects-status'
 import { addSlugToLegacyProjects } from './add-project-slug'
+import { handleStatsRequest } from './stats'
 
 type Env = {
   DB: D1Database
@@ -27,6 +28,7 @@ type Env = {
   BETTER_AUTH_SECRET?: string
   JWT_SECRET?: string
   GITHUB_DISPATCH_TOKEN?: string
+  STATS_SALT?: string
   ENVIRONMENT?: string
   CORS_ORIGINS?: string
 }
@@ -208,6 +210,10 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const mediaResponse = await serveMediaFile(request, env)
     if (mediaResponse) return mediaResponse
+
+    // 轻量 PV/UV 统计接口（公开）：必须先于核心路由处理 /api/stats。
+    const statsResponse = await handleStatsRequest(request, env)
+    if (statsResponse) return statsResponse
 
     // 给后台注入脚本提供静态 JS：tag-pills.js。
     if (request.method === 'GET') {
