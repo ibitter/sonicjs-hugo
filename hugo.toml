@@ -37,9 +37,9 @@ enableRobotsTXT = true
   description = '由 SonicJS 驱动、Hugo 静态生成的博客'
   primaryColor = '#DF9193'
   favicon = '/hero/avatar.png'
-  defaultCover = '/img/default-cover.png'
+  defaultCover = '/img/default-cover.webp'
   # 文章未设置 cover 时，从这些图片中按文章路径固定随机挑选一张作为封面
-  randomCovers = ['/hero/tt3.png', '/hero/hero-1.jpg', '/img/default-cover.png']
+  randomCovers = ['/hero/tt3.webp', '/hero/hero-1.webp', '/img/default-cover.webp']
   math = false
   postIndent = true
 
@@ -64,7 +64,7 @@ enableRobotsTXT = true
     typewriterSpeed = 80
     style = 'dot'
     fixedImg = true
-    urls = ['/hero/tt3.png', '/hero/hero-1.jpg']
+    urls = ['/hero/tt3.webp', '/hero/hero-1.webp']
 
   [params.footer]
     since = 2026
