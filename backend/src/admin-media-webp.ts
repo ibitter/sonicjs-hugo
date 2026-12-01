@@ -5,16 +5,16 @@
  * Workers 免费版只有 10ms CPU/请求，大图很容易超限；浏览器有原生编码器，
  * 零服务端成本，转换后的文件进入 R2，后续 /files/* 直接按 WebP 提供。
  *
- * 只处理 JPEG/PNG/BMP/TIFF；GIF（会丢动画）、SVG、WebP/AVIF（已压缩）、
+ * 只处理 JPEG/PNG/BMP/TIFF；GIF、APNG（都会丢动画）、SVG、WebP/AVIF（已压缩）、
  * PDF/视频原样放行。转换后如果体积没有明显变小，也保留原文件。
  */
 
-const SCRIPT_MARKER = 'sonic-media-webp-v1'
+const SCRIPT_MARKER = 'sonic-media-webp-v2'
 
 const MEDIA_WEBP_SCRIPT = `<script>
 (function () {
-  if (window.__sonicMediaWebpV1) return;
-  window.__sonicMediaWebpV1 = true;
+  if (window.__sonicMediaWebpV2) return;
+  window.__sonicMediaWebpV2 = true;
 
   var MAX_SIDE = 2000;
   var QUALITY = 0.82;
@@ -31,8 +31,30 @@ const MEDIA_WEBP_SCRIPT = `<script>
     });
   }
 
+  // APNG 的 MIME 也是 image/png，画布转换只会保留第一帧，因此先扫 PNG 块，
+  // 发现 acTL（动画控制块）就跳过。
+  async function isAnimatedPng(file) {
+    if (file.type !== 'image/png') return false;
+    try {
+      var buffer = await file.slice(0, 65536).arrayBuffer();
+      var bytes = new Uint8Array(buffer);
+      var pos = 8; // 跳过 8 字节 PNG 签名
+      while (pos + 8 <= bytes.length) {
+        var length = ((bytes[pos] << 24) | (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3]) >>> 0;
+        var type = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
+        if (type === 'acTL') return true;
+        if (type === 'IDAT' || type === 'IEND') return false;
+        pos += 12 + length;
+      }
+    } catch (error) {
+      console.warn('[webp] apng check failed', error);
+    }
+    return false;
+  }
+
   async function convert(file) {
     if (!CONVERTIBLE.test(file.type) || typeof createImageBitmap !== 'function') return file;
+    if (await isAnimatedPng(file)) return file;
     try {
       var bitmap = await createImageBitmap(file);
       var scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
