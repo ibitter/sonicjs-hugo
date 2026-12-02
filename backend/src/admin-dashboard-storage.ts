@@ -74,7 +74,13 @@ export async function injectAdminDashboardStorage(
   response: Response,
 ): Promise<Response> {
   const { pathname } = new URL(request.url)
-  if (pathname !== '/admin' && pathname !== '/admin/') return response
+  // /admin 会跳转到 /admin/dashboard，两者都要覆盖。
+  const isDashboard =
+    pathname === '/admin' ||
+    pathname === '/admin/' ||
+    pathname === '/admin/dashboard' ||
+    pathname === '/admin/dashboard/'
+  if (!isDashboard) return response
 
   const contentType = response.headers.get('content-type') ?? ''
   if (!contentType.includes('text/html')) return response
