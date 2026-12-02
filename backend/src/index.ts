@@ -13,6 +13,7 @@ import { stripContentFormRedeclaringScripts } from './admin-content-form-fix'
 import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
 import { injectAdminMediaWebp } from './admin-media-webp'
+import { injectAdminDashboardStorage } from './admin-dashboard-storage'
 import blogPostsCollection from './collections/blog-posts.collection'
 import projectsCollection from './collections/projects.collection'
 import { triggerDeployIfNeeded } from './deploy-hook'
@@ -147,6 +148,29 @@ adminApiRoutes.get('/media/selector-more', async (c) => {
   } catch (error) {
     console.error('[media selector more]', error)
     return c.json({ error: 'Failed to load media' }, 500)
+  }
+})
+
+// 后台首页的媒体用量统计：核心统计的是 legacy `media` 表（本安装不存在，
+// 上传时的双写失败被静默忽略），真实数据在 documents 的 media_asset 文档里。
+adminApiRoutes.get('/storage-usage', async (c) => {
+  try {
+    const row = await c.env.DB.prepare(
+      `SELECT COUNT(*) AS count,
+              COALESCE(SUM(CAST(json_extract(data, '$.size') AS INTEGER)), 0) AS bytes
+         FROM documents
+        WHERE type_id = 'media_asset'
+          AND tenant_id = 'default'
+          AND is_current_draft = 1
+          AND deleted_at IS NULL`,
+    ).first()
+    return c.json({
+      count: Number((row as { count?: number } | null)?.count ?? 0),
+      bytes: Number((row as { bytes?: number } | null)?.bytes ?? 0),
+    })
+  } catch (error) {
+    console.error('[storage usage]', error)
+    return c.json({ error: 'Failed to load storage usage' }, 500)
   }
 })
 
@@ -300,8 +324,9 @@ export default {
     const withChineseSlug = await injectAdminChineseSlug(request, withAuthorSelect)
     const withTagPills = await injectTagPills(request, withChineseSlug)
     const withMediaWebp = await injectAdminMediaWebp(request, withTagPills)
+    const withStorageUsage = await injectAdminDashboardStorage(request, withMediaWebp)
     // 剥掉 htmx partial（保存校验失败重渲染）里会重复声明的一次性脚本块。
-    return stripContentFormRedeclaringScripts(request, withMediaWebp)
+    return stripContentFormRedeclaringScripts(request, withStorageUsage)
   },
 }
 
