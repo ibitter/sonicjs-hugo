@@ -14,6 +14,7 @@ import { easyMdxPlugin } from './easymde-plugin'
 import { injectAdminMediaInsert } from './admin-media-insert'
 import { injectAdminMediaWebp } from './admin-media-webp'
 import { injectAdminDashboardStorage } from './admin-dashboard-storage'
+import { injectAdminProfileAvatar } from './admin-profile-avatar'
 import blogPostsCollection from './collections/blog-posts.collection'
 import projectsCollection from './collections/projects.collection'
 import { triggerDeployIfNeeded } from './deploy-hook'
@@ -174,6 +175,60 @@ adminApiRoutes.get('/storage-usage', async (c) => {
   }
 })
 
+// 个人资料头像：核心路由只改数据库、不存文件（指向不存在的 /uploads/avatars），
+// 这里把图片写进 R2，再用 /files/* 提供，返回 htmx 片段（提示 + OOB 头像）。
+adminApiRoutes.post('/avatar', async (c) => {
+  const user = c.get('user') as { userId?: string } | undefined
+  const alertBox = (message: string, ok: boolean) =>
+    `<div role="alert" class="rounded-lg p-4 text-sm ring-1 ring-inset ${
+      ok
+        ? 'bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-500/10 dark:text-green-400'
+        : 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-400'
+    }">${message}</div>`
+
+  if (!user?.userId) return c.html(alertBox('请先登录。', false), 401)
+
+  try {
+    const formData = await c.req.formData()
+    const avatar = formData.get('avatar')
+    if (!avatar || typeof avatar === 'string' || !avatar.size) {
+      return c.html(alertBox('请选择图片文件。', false))
+    }
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+    if (!allowedTypes.includes(avatar.type)) {
+      return c.html(alertBox('仅支持 JPEG / PNG / GIF / WebP 图片。', false))
+    }
+    if (avatar.size > 5 * 1024 * 1024) {
+      return c.html(alertBox('图片大小不能超过 5MB。', false))
+    }
+
+    const ext = avatar.type === 'image/jpeg' ? 'jpg' : avatar.type.split('/')[1]
+    const key = `avatars/${user.userId}-${Date.now()}.${ext}`
+    const object = await c.env.MEDIA_BUCKET.put(key, await avatar.arrayBuffer(), {
+      httpMetadata: {
+        contentType: avatar.type,
+        contentDisposition: `inline; filename="avatar.${ext}"`,
+      },
+      customMetadata: {
+        uploadedBy: user.userId,
+        uploadedAt: new Date().toISOString(),
+      },
+    })
+    if (!object) return c.html(alertBox('图片保存失败，请重试。', false))
+
+    const url = `/files/${key}`
+    await c.env.DB.prepare('UPDATE auth_user SET avatar = ?, updated_at = ? WHERE id = ?')
+      .bind(url, Date.now(), user.userId)
+      .run()
+
+    const image = `<div id="avatar-image-container" hx-swap-oob="true" class="w-24 h-24 rounded-full mx-auto mb-4 overflow-hidden bg-gradient-to-br from-cyan-400 to-purple-400 flex items-center justify-center ring-4 ring-zinc-950/5 dark:ring-white/10"><img src="${url}?t=${Date.now()}" alt="Profile picture" class="w-full h-full object-cover"></div>`
+    return c.html(alertBox('头像已更新。', true) + image)
+  } catch (error) {
+    console.error('[profile avatar]', error)
+    return c.html(alertBox('头像上传失败，请重试。', false))
+  }
+})
+
 const app = createSonicJSApp({
   plugins: {
     // 注册 easy-mdx：让它进入核心的 wired 插件集合，避免冷启动时被
@@ -324,7 +379,8 @@ export default {
     const withChineseSlug = await injectAdminChineseSlug(request, withAuthorSelect)
     const withTagPills = await injectTagPills(request, withChineseSlug)
     const withMediaWebp = await injectAdminMediaWebp(request, withTagPills)
-    const withStorageUsage = await injectAdminDashboardStorage(request, withMediaWebp)
+    const withProfileAvatar = await injectAdminProfileAvatar(withMediaWebp)
+    const withStorageUsage = await injectAdminDashboardStorage(request, withProfileAvatar)
     // 剥掉 htmx partial（保存校验失败重渲染）里会重复声明的一次性脚本块。
     return stripContentFormRedeclaringScripts(request, withStorageUsage)
   },
