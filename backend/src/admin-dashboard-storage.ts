@@ -1,7 +1,9 @@
 /**
- * 后台首页存储卡片修正：核心统计的是 legacy `media` 表，本安装没有这张表，
- * 上传时的双写失败又被静默忽略，所以「Media Files」一直显示 0 B、数量 0。
- * 这里从 /admin/api/storage-usage 取 documents 里的真实汇总并替换显示。
+ * 后台首页修正与降频：
+ * 1. 核心统计的是 legacy `media` 表，本安装没有这张表，上传时的双写失败又被静默忽略，
+ *    所以「Media Files」一直显示 0 B、数量 0。这里从 /admin/api/storage-usage 取真实汇总。
+ * 2. 核心仪表盘每秒轮询 /admin/dashboard/api/metrics，每次都会走 requireAuth，
+ *    触发 better-auth 的 KV 会话读取（约 8.6 万次/天/标签页），这里放宽到 30 秒。
  */
 const SCRIPT_MARKER = 'sonic-dashboard-storage-v1'
 
@@ -85,7 +87,9 @@ export async function injectAdminDashboardStorage(
   const contentType = response.headers.get('content-type') ?? ''
   if (!contentType.includes('text/html')) return response
 
-  const html = await response.text()
+  const raw = await response.text()
+  // 每秒轮询会带来大量 KV 会话读取，统一降频到 30 秒。
+  const html = raw.replaceAll('hx-trigger="every 1s"', 'hx-trigger="every 30s"')
   const headers = new Headers(response.headers)
   headers.delete('content-length')
   headers.delete('content-encoding')
