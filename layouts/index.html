@@ -1,6 +1,6 @@
 {{ define "main" }}
 {{- $cfg := site.Params.projectHome | default dict -}}
-{{- $projects := site.Data.projects | default slice -}}
+{{- $projects := first 6 (site.Data.projects | default slice) -}}
 {{- $posts := first 6 (sort (where site.RegularPages "Section" "posts") "Date" "desc") -}}
 <section class="pj-home">
   <header class="pj-hero">
@@ -30,6 +30,9 @@
       {{- range $p := $projects }}
       {{- partial "project-card.html" $p -}}
       {{- end }}
+    </div>
+    <div class="pj-more">
+      <a class="pj-btn" href="/projects/">查看全部项目 →</a>
     </div>
   </section>
   {{- end }}

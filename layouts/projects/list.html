@@ -1,14 +1,25 @@
 {{ define "main" }}
-{{- $projects := site.Data.projects | default slice -}}
+{{- $pages := sort .Pages "Date" "desc" "Params.order" "asc" -}}
+{{- $paginator := .Paginate $pages -}}
 <article class="sakura-page sakura-taxonomy-page sakura-projects-page">
   {{- partial "page-header.html" . -}}
-  <div class="sakura-page-content">
-    {{- if $projects }}
+  <div class="sakura-page-content" id="projects-list">
+    {{- if $paginator.Pages }}
     <div class="pj-grid">
-      {{- range $p := $projects }}
-      {{- partial "project-card.html" $p -}}
+      {{- range $p := $paginator.Pages }}
+        {{- partial "project-card.html" (dict
+          "name" $p.Title
+          "summary" $p.Params.summary
+          "status" $p.Params.status
+          "stack" $p.Params.stacks
+          "cover" $p.Params.cover
+          "repo" $p.Params.repo
+          "demo" $p.Params.demo
+          "link" $p.Params.link
+          "url" $p.RelPermalink) -}}
       {{- end }}
     </div>
+    {{- partial "pagination.html" (dict "Paginator" $paginator "Anchor" "projects-list") -}}
     {{- else }}
     <p class="pj-empty">后台「项目」里还没有已发布的内容。</p>
     {{- end }}
