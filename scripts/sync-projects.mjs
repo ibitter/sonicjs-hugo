@@ -15,6 +15,7 @@ import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { extractFirstImage } from './content-images.mjs'
+import { fetchAllItems } from './fetch-all-items.mjs'
 
 const API_URL = process.env.SONICJS_PROJECTS_API_URL ?? 'https://blog.ibit.qzz.io/api/projects'
 const DATA_FILE = path.resolve('data', 'projects.yaml')
@@ -182,22 +183,15 @@ async function syncPages(items) {
 }
 
 async function main() {
-  let payload
+  let records
   try {
-    const response = await fetch(API_URL)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    payload = await response.json()
+    records = await fetchAllItems(API_URL)
   } catch (error) {
     console.warn(`[projects] 无法读取 ${API_URL}：${error.message}，保留现有 ${path.relative(process.cwd(), DATA_FILE)}`)
     return
   }
 
-  if (!Array.isArray(payload?.data)) {
-    console.warn('[projects] API 返回结构异常（缺少 data 数组），保留现有 data/projects.yaml')
-    return
-  }
-
-  const items = sortItems(payload.data.map(mapItem).filter(Boolean))
+  const items = sortItems(records.map(mapItem).filter(Boolean))
 
   if (items.length === 0 && process.env.ALLOW_EMPTY_PROJECTS !== '1') {
     const existing = await readFile(DATA_FILE, 'utf8').catch(() => '')

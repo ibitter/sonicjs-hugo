@@ -9,6 +9,7 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { extractFirstImage } from './content-images.mjs'
+import { fetchAllItems } from './fetch-all-items.mjs'
 
 const API_URL = process.env.SONICJS_API_URL ?? 'http://127.0.0.1:8787/api/blog-posts'
 const CONTENT_DIR = path.resolve('content', 'posts')
@@ -58,26 +59,15 @@ function toTags(value) {
 }
 
 async function main() {
-  let payload
+  let items
   try {
-    const response = await fetch(API_URL)
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`)
-    }
-    payload = await response.json()
+    items = await fetchAllItems(API_URL)
   } catch (error) {
     console.error(`无法读取 SonicJS API：${API_URL}`)
     console.error(`原因：${error.message}`)
     console.error('请先启动 SonicJS（npm run dev），或设置 SONICJS_API_URL 指向已部署的 Worker。')
     process.exit(1)
   }
-
-  if (!Array.isArray(payload?.data)) {
-    console.error('SonicJS API 返回结构异常：缺少 data 数组，已中止同步（未删除任何文件）。')
-    process.exit(1)
-  }
-
-  const items = payload.data
   await mkdir(CONTENT_DIR, { recursive: true })
 
   const written = new Set()
