@@ -22,6 +22,7 @@ import { ensureEasyMdxActive } from './ensure-plugins'
 import { localizeResponse } from './i18n/admin-zh'
 import { repairProjectsStatus } from './repair-projects-status'
 import { addSlugToLegacyProjects } from './add-project-slug'
+import { repairAuthRoleNames } from './repair-auth-roles'
 import { handleStatsRequest } from './stats'
 
 type Env = {
@@ -362,6 +363,9 @@ export default {
 
       // 一次性给历史项目补上 slug 字段（之前集合没有这个字段）。
       await addSlugToLegacyProjects(env)
+
+      // 一次性把被写成 role-* 的角色列规范化成角色名，修复管理员侧边栏缺失。
+      await repairAuthRoleNames(env)
     }
 
     const response = await app.fetch(request, env, ctx)
