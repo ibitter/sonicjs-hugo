@@ -304,7 +304,12 @@ function translateAttributes(tag: string): string {
 /** 对整页 HTML 做中文替换。 */
 export function localizeHtml(html: string): string {
   const blocks: string[] = []
-  const masked = html.replace(SKIP_BLOCK, (block) => {
+  // 后台模板默认输出 lang="en"，统一改成简体中文，避免浏览器按英文断词/翻译。
+  const withLang = html.replace(/<html\b([^>]*)>/i, (_match, attrs: string) => {
+    const rest = attrs.replace(/\slang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '')
+    return `<html lang="zh-CN"${rest}>`
+  })
+  const masked = withLang.replace(SKIP_BLOCK, (block) => {
     blocks.push(block)
     return `\u0000${blocks.length - 1}\u0000`
   })
