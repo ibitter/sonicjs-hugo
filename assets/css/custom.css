@@ -347,6 +347,11 @@
   color: var(--sakura-color-text-muted, #888);
 }
 
+/* 项目详情：正文栏保持 880px（文章页仍为 800px），右侧目录布局不变 */
+.sakura-project-page .sakura-triple-columns {
+  --post-content-max: 880px;
+}
+
 /* 项目详情页 /projects/<slug>/ */
 .pj-detail {
   max-width: 880px;
