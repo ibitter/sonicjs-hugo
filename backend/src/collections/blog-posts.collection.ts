@@ -33,6 +33,12 @@ export default {
         title: '封面图',
         description: '列表缩略图与文章头图；留空则使用站点默认封面',
       },
+      excerpt: {
+        type: 'string',
+        title: '摘要',
+        description: '列表卡片与搜索结果展示的简介；留空则自动截取正文',
+        maxLength: 200,
+      },
       content: {
         type: 'easymde',
         title: 'Content',
